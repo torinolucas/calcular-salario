@@ -1,0 +1,279 @@
+import { calcularFolha } from './core/folha.js';
+import { calcularDias } from './core/calendario.js';
+import { ANOS_DISPONIVEIS } from './core/tabelas/index.js';
+import { formatBRL, toCents } from './core/money.js';
+import { CAMPOS, CAMPOS_DIAS, parseParams, toParams } from './ui/url-state.js';
+import { MESES, toViewModel, descreverDias } from './ui/view-model.js';
+
+const $ = (id) => document.getElementById(id);
+
+const estado = {
+    diasManuais: { diasUteis: false, diasDescanso: false },
+};
+
+function debounce(fn, espera) {
+    let t;
+    return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), espera);
+    };
+}
+
+function el(tag, attrs = {}, texto) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (texto !== undefined) node.textContent = texto;
+    return node;
+}
+
+/* ---------- Competência ---------- */
+
+function preencherCompetencia(mes, ano) {
+    const mesSel = $('mesRef');
+    MESES.forEach((nome, i) => mesSel.append(el('option', { value: String(i + 1) }, nome)));
+    mesSel.value = String(mes);
+
+    const atual = new Date().getFullYear();
+    const min = Math.min(...ANOS_DISPONIVEIS, atual, ano) - 1;
+    const max = Math.max(...ANOS_DISPONIVEIS, atual, ano) + 1;
+    const anoSel = $('anoRef');
+    for (let a = max; a >= min; a--) {
+        const semTabela = !ANOS_DISPONIVEIS.includes(a);
+        anoSel.append(el('option', { value: String(a) }, semTabela ? `${a} (sem tabela)` : String(a)));
+    }
+    anoSel.value = String(ano);
+}
+
+function competencia() {
+    return { mes: Number($('mesRef').value), ano: Number($('anoRef').value) };
+}
+
+/* ---------- Bonificação ---------- */
+
+/** Links antigos podem trazer um valor que não está na lista: cria a opção. */
+function garantirOpcaoBonificacao(valor) {
+    const sel = $('bonificacao');
+    const existe = [...sel.options].some((o) => toCents(o.value) === toCents(valor));
+    if (!existe) sel.append(el('option', { value: valor }, `Personalizada (${formatBRL(toCents(valor))})`));
+    const opcao = [...sel.options].find((o) => toCents(o.value) === toCents(valor));
+    sel.value = opcao.value;
+}
+
+/* ---------- Dias ---------- */
+
+function atualizarDias() {
+    const { mes, ano } = competencia();
+    const dias = calcularDias(mes, ano);
+    if (!estado.diasManuais.diasUteis) $('diasUteis').value = String(dias.diasUteis);
+    if (!estado.diasManuais.diasDescanso) $('diasDescanso').value = String(dias.diasDescanso);
+
+    const manual = CAMPOS_DIAS.some((c) => estado.diasManuais[c]);
+    $('diasInfo').textContent = manual
+        ? `Valores manuais. Pelo calendário: ${dias.diasUteis} dias úteis e ${dias.diasDescanso} de descanso. ${descreverDias(dias, mes, ano)}`
+        : descreverDias(dias, mes, ano);
+    $('usarCalendario').hidden = !manual;
+    for (const c of CAMPOS_DIAS) $(c).classList.toggle('is-manual', estado.diasManuais[c]);
+}
+
+/* ---------- Render ---------- */
+
+function lerFormulario() {
+    const valores = Object.fromEntries(CAMPOS.map((c) => [c, $(c).value]));
+    const { mes, ano } = competencia();
+    return { valores, mesRef: mes, anoRef: ano };
+}
+
+function renderizar() {
+    const { valores, mesRef, anoRef } = lerFormulario();
+    const folha = calcularFolha({ ...valores, mesRef, anoRef });
+    const vm = toViewModel(folha);
+
+    $('competencia').textContent = vm.titulo;
+
+    const avisos = $('avisos');
+    avisos.replaceChildren(...[...estado.avisosUrl, ...vm.avisos].map((a) => el('li', { class: 'alert' }, a)));
+
+    const vazio = folha.rubricas.length === 0;
+    $('vazio').hidden = !vazio;
+    $('holerite').hidden = vazio;
+    $('baixarPdf').disabled = vazio;
+    $('printCompetencia').textContent = vm.titulo;
+    $('printData').textContent = new Date().toLocaleDateString('pt-BR');
+    estado.competenciaArquivo = `${anoRef}-${String(mesRef).padStart(2, '0')}`;
+    if (vazio) return;
+
+    $('linhas').replaceChildren(...vm.linhas.map((l) => {
+        const tr = el('tr');
+        tr.append(
+            el('th', { scope: 'row' }, l.descricao),
+            el('td', { class: 'num' }, l.referencia),
+            el('td', { class: 'num' }, l.vencimento),
+            el('td', { class: 'num num--desconto' }, l.desconto),
+        );
+        return tr;
+    }));
+    $('totalVencimentos').textContent = vm.totalVencimentos;
+    $('totalDescontos').textContent = vm.totalDescontos;
+    $('liquido').textContent = vm.liquido;
+
+    $('rodape').replaceChildren(...vm.rodape.map((r) => {
+        const div = el('div', { class: 'footer-grid__item' });
+        div.append(el('dt', {}, r.rotulo), el('dd', {}, r.valor));
+        return div;
+    }));
+
+    $('detalhes').replaceChildren(...vm.detalhes.map((d) => {
+        const div = el('div', { class: 'details__item' });
+        const dd = el('dd');
+        dd.append(el('span', { class: 'details__formula' }, d.formula), el('strong', {}, d.resultado));
+        div.append(el('dt', {}, d.titulo), dd);
+        return div;
+    }));
+}
+
+/* ---------- URL e compartilhamento ---------- */
+
+function atualizarUrl() {
+    const qs = toParams({ ...lerFormulario(), diasManuais: estado.diasManuais });
+    const url = `${location.pathname}?${qs}${location.hash}`;
+    try {
+        history.replaceState(null, '', url);
+    } catch {
+        // Alguns ambientes (file://) não permitem; o cálculo segue funcionando.
+    }
+}
+
+let toastTimer;
+function mostrarToast(texto) {
+    const toast = $('toast');
+    toast.textContent = texto;
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2500);
+}
+
+async function copiarLink() {
+    atualizarUrl();
+    const url = location.href;
+    try {
+        await navigator.clipboard.writeText(url);
+        mostrarToast('Link copiado');
+    } catch {
+        const area = el('textarea', { readonly: '', class: 'sr-only' });
+        area.value = url;
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        mostrarToast(ok ? 'Link copiado' : 'Não foi possível copiar. Copie o endereço da barra do navegador.');
+    }
+}
+
+/* ---------- Tema ---------- */
+
+/** Padrão é o escuro (Dark Pro); claro quando escolhido ou quando o sistema é claro. */
+function temaAtual() {
+    return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+}
+
+function atualizarBotaoTema() {
+    const claro = temaAtual() === 'light';
+    $('themeToggle').setAttribute('aria-pressed', String(claro));
+    $('themeToggle').setAttribute('aria-label', claro ? 'Usar tema escuro' : 'Usar tema claro');
+}
+
+function alternarTema() {
+    const novo = temaAtual() === 'light' ? 'dark' : 'light';
+    if (novo === 'light') document.documentElement.dataset.theme = 'light';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('tema', novo); } catch { /* sem persistência */ }
+    atualizarBotaoTema();
+}
+
+/* ---------- Baixar PDF e resetar ---------- */
+
+/**
+ * Abre a impressão com o layout de holerite (css @media print).
+ * O título da página vira o nome sugerido do arquivo PDF.
+ */
+function baixarPdf() {
+    $('printData').textContent = new Date().toLocaleDateString('pt-BR');
+    const tituloOriginal = document.title;
+    document.title = `holerite-${estado.competenciaArquivo}`;
+    const restaurar = () => {
+        document.title = tituloOriginal;
+        window.removeEventListener('afterprint', restaurar);
+    };
+    window.addEventListener('afterprint', restaurar);
+    window.print();
+    // Navegadores que não disparam afterprint.
+    setTimeout(restaurar, 1000);
+}
+
+function resetar() {
+    for (const campo of ['salarioBase', 'he75', 'he100', 'heNoturna75', 'heNoturna100', 'sobreaviso']) {
+        $(campo).value = '';
+    }
+    $('bonificacao').value = '0';
+    const hoje = new Date();
+    $('mesRef').value = String(hoje.getMonth() + 1);
+    $('anoRef').value = String(hoje.getFullYear());
+    estado.diasManuais = { diasUteis: false, diasDescanso: false };
+    estado.avisosUrl = [];
+    atualizarDias();
+    renderizar();
+    atualizarUrl();
+    mostrarToast('Campos limpos');
+    $('salarioBase').focus();
+}
+
+/* ---------- Inicialização ---------- */
+
+function init() {
+    const inicial = parseParams(location.search);
+    estado.diasManuais = { ...inicial.diasManuais };
+    estado.avisosUrl = inicial.ignorados.length
+        ? [`Parâmetros inválidos no link foram ignorados: ${inicial.ignorados.join(', ')}.`]
+        : [];
+
+    preencherCompetencia(inicial.mesRef, inicial.anoRef);
+    for (const [campo, valor] of Object.entries(inicial.valores)) {
+        if (campo === 'bonificacao') garantirOpcaoBonificacao(valor);
+        else $(campo).value = valor;
+    }
+    atualizarDias();
+
+    const recalcular = debounce(() => {
+        renderizar();
+        atualizarUrl();
+    }, 150);
+
+    $('form').addEventListener('input', (evento) => {
+        const id = evento.target.id;
+        if (CAMPOS_DIAS.includes(id)) {
+            estado.diasManuais[id] = true;
+            atualizarDias();
+        }
+        if (id === 'mesRef' || id === 'anoRef') atualizarDias();
+        recalcular();
+    });
+    $('form').addEventListener('submit', (evento) => evento.preventDefault());
+
+    $('usarCalendario').addEventListener('click', () => {
+        estado.diasManuais = { diasUteis: false, diasDescanso: false };
+        atualizarDias();
+        recalcular();
+        $('diasUteis').focus();
+    });
+
+    $('copiarLink').addEventListener('click', copiarLink);
+    $('baixarPdf').addEventListener('click', baixarPdf);
+    $('resetar').addEventListener('click', resetar);
+    $('themeToggle').addEventListener('click', alternarTema);
+    atualizarBotaoTema();
+
+    renderizar();
+    atualizarUrl();
+}
+
+init();
