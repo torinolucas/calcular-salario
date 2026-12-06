@@ -242,84 +242,112 @@ describe('salário salvo no navegador', () => {
     });
 });
 
-describe('salários com nome (L13, L17...)', () => {
-    async function criar(nome, valor) {
+describe('salários com nome (L13, L17...) no campo Salário base', () => {
+    const lista = (itens) => localStorage.setItem('calcSalario_salarios', JSON.stringify(itens));
+    const opcoes = () => [...$('listaSalarios').querySelectorAll('.combo__option')].map((b) => b.textContent);
+    const aberta = () => !$('salariosPopover').hidden;
+
+    async function salvarComo(valor, nome) {
+        await mudar('salarioBase', valor);
+        $('salariosToggle').click();
+        $('salvarSalarioAtual').click();
         $('novoSalarioNome').value = nome;
-        $('novoSalarioValor').value = valor;
-        $('adicionarSalario').click();
+        $('confirmarSalvarSalario').click();
     }
-    const opcoes = () => [...$('salarioSalvoSelect').options].map((o) => o.textContent);
 
-    it('criar salários e escolher no select preenche o salário e recalcula', async () => {
+    it('digitar o valor, salvar com nome e escolher depois na lista', async () => {
         await abrir('?bonificacao=2500&he75=2&mesRef=10&anoRef=2026');
-        $('gerenciarSalarios').click();
-        expect($('painelSalarios').hidden).toBe(false);
-
-        await criar('L17', '10.000,00');
-        await criar('L13', '7864,73');
-        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 7.864,73', 'L17 — R$ 10.000,00']);
+        await salvarComo('7.864,73', 'L13');
+        await salvarComo('10000', 'L17');
+        expect(aberta()).toBe(false);
         expect(JSON.parse(localStorage.getItem('calcSalario_salarios')))
             .toEqual([{ nome: 'L13', valor: '7864.73' }, { nome: 'L17', valor: '10000' }]);
+        expect($('salarioTag').textContent).toBe('L17');
 
-        $('salarioSalvoSelect').value = 'L13';
-        $('salarioSalvoSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        $('salariosToggle').click();
+        expect(aberta()).toBe(true);
+        expect(opcoes()).toEqual(['L13R$ 7.864,73', 'L17R$ 10.000,00']);
+        $('listaSalarios').querySelector('.combo__option').click();
         await espera(DEBOUNCE);
+        expect(aberta()).toBe(false);
         expect($('salarioBase').value).toBe('7.864,73');
+        expect($('salarioTag').textContent).toBe('L13');
         expect($('liquido').textContent).toBe('R$ 7.863,60');
         expect(params()).toMatchObject({ salarioBase: '7864.73' });
     });
 
-    it('a lista continua ao reabrir; o select mostra o salário do link', async () => {
-        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }, { nome: 'L17', valor: '10000' }]));
-        await abrir('?salarioBase=10000&mesRef=10&anoRef=2026');
-        expect($('salarioSalvoSelect').value).toBe('L17');
-        expect($('listaSalarios').children).toHaveLength(2);
-    });
-
-    it('digitar outro valor volta o select para "Digitar valor"', async () => {
-        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }]));
+    it('etiqueta mostra o nome quando o valor bate e some quando não bate', async () => {
+        lista([{ nome: 'L13', valor: '5000' }]);
         await abrir('?salarioBase=5000&mesRef=10&anoRef=2026');
-        expect($('salarioSalvoSelect').value).toBe('L13');
+        expect($('salarioTag').hidden).toBe(false);
+        expect($('salarioTag').textContent).toBe('L13');
         await mudar('salarioBase', '5100');
-        expect($('salarioSalvoSelect').value).toBe('');
+        expect($('salarioTag').hidden).toBe(true);
         await mudar('salarioBase', '5.000,00');
-        expect($('salarioSalvoSelect').value).toBe('L13');
+        expect($('salarioTag').textContent).toBe('L13');
     });
 
-    it('nome vazio ou valor inválido mostra erro e não salva', async () => {
+    it('lista vazia mostra a dica; sem valor não dá para salvar', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await criar('', '5000');
+        $('salariosToggle').click();
+        expect($('listaSalariosVazia').hidden).toBe(false);
+        expect($('salvarSalarioAtual').disabled).toBe(true);
+    });
+
+    it('nome vazio mostra erro e não salva', async () => {
+        await abrir('?mesRef=10&anoRef=2026');
+        await salvarComo('5000', '   ');
         expect($('salarioErro').hidden).toBe(false);
         expect($('salarioErro').textContent).toMatch(/nome/);
-        await criar('L13', '0');
-        expect($('salarioErro').textContent).toMatch(/valor/);
         expect(localStorage.getItem('calcSalario_salarios')).toBeNull();
     });
 
-    it('mesmo nome atualiza o valor; remover tira da lista e do select', async () => {
+    it('mesmo nome atualiza o valor; × remove sem fechar a lista', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await criar('L13', '5000');
-        await criar('L13', '5500');
-        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 5.500,00']);
-        $('listaSalarios').querySelector('button').click();
-        expect(opcoes()).toEqual(['Digitar valor']);
+        await salvarComo('5000', 'L13');
+        await salvarComo('5500', 'l13');
+        $('salariosToggle').click();
+        expect(opcoes()).toEqual(['l13R$ 5.500,00']);
+        $('listaSalarios').querySelector('.combo__remove').click();
+        expect(aberta()).toBe(true);
+        expect(opcoes()).toEqual([]);
         expect(JSON.parse(localStorage.getItem('calcSalario_salarios'))).toEqual([]);
-        expect($('listaSalariosVazia').hidden).toBe(false);
     });
 
-    it('resetar mantém a lista de salários', async () => {
-        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }]));
+    it('teclado: seta para baixo abre, Esc fecha e volta ao campo', async () => {
+        lista([{ nome: 'L13', valor: '5000' }]);
+        await abrir('?mesRef=10&anoRef=2026');
+        $('salarioBase').focus();
+        $('salarioBase').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        expect(aberta()).toBe(true);
+        expect(document.activeElement.classList.contains('combo__option')).toBe(true);
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(aberta()).toBe(false);
+        expect(document.activeElement).toBe($('salarioBase'));
+    });
+
+    it('clique fora fecha a lista', async () => {
+        lista([{ nome: 'L13', valor: '5000' }]);
+        await abrir('?mesRef=10&anoRef=2026');
+        $('salariosToggle').click();
+        $('competencia').click();
+        expect(aberta()).toBe(false);
+    });
+
+    it('resetar mantém a lista e tira a etiqueta', async () => {
+        lista([{ nome: 'L13', valor: '5000' }]);
         await abrir('?salarioBase=5000&mesRef=10&anoRef=2026');
         $('resetar').click();
-        expect($('salarioSalvoSelect').value).toBe('');
-        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 5.000,00']);
+        expect($('salarioTag').hidden).toBe(true);
+        $('salariosToggle').click();
+        expect(opcoes()).toEqual(['L13R$ 5.000,00']);
     });
 
     it('nome com HTML aparece como texto', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await criar('<img src=x onerror=alert(1)>', '5000');
+        await salvarComo('5000', '<img src=x onerror=alert(1)>');
         expect($('listaSalarios').querySelector('img')).toBeNull();
-        expect(opcoes()[1]).toBe('<img src=x onerror=alert(1)> — R$ 5.000,00');
+        expect($('salarioTag').textContent).toBe('<img src=x onerror=alert(1)>');
     });
 });
 

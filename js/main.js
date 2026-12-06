@@ -108,98 +108,161 @@ function apagarSalarioSalvo() {
     $('salarioSalvo').hidden = true;
 }
 
-/* ---------- Salários com nome (L13, L17...) ---------- */
+/* ---------- Salários com nome (L13, L17...) no campo Salário base ---------- */
 
 function armazenamento() {
     try { return localStorage; } catch { return { getItem: () => null, setItem: () => {} }; }
 }
 
-/** Marca no select o salário com o mesmo valor do campo, ou "Digitar valor". */
-function sincronizarSelectSalario() {
+/** Mostra o nome (ex.: "L13") dentro do campo quando o valor bate com um salvo. */
+function sincronizarTagSalario() {
     const item = encontrarPorValor(estado.salarios, $('salarioBase').value);
-    $('salarioSalvoSelect').value = item ? item.nome : '';
+    $('salarioTag').textContent = item ? item.nome : '';
+    $('salarioTag').hidden = !item;
+    $('salarioCombo').classList.toggle('has-tag', Boolean(item));
+    for (const li of $('listaSalarios').children) {
+        li.classList.toggle('is-selected', Boolean(item) && li.dataset.nome === item.nome);
+    }
 }
 
 function renderizarSalarios() {
-    const sel = $('salarioSalvoSelect');
-    sel.replaceChildren(
-        el('option', { value: '' }, 'Digitar valor'),
-        ...estado.salarios.map((s) => el('option', { value: s.nome }, `${s.nome} — ${formatBRL(toCents(s.valor))}`)),
-    );
     $('listaSalarios').replaceChildren(...estado.salarios.map((s) => {
-        const li = el('li');
-        const remover = el('button', { type: 'button', class: 'btn-link', 'aria-label': `Remover ${s.nome}` }, 'Remover');
+        const li = el('li', { class: 'combo__item' });
+        li.dataset.nome = s.nome;
+        const escolher = el('button', { type: 'button', class: 'combo__option' });
+        escolher.append(
+            el('span', { class: 'combo__nome' }, s.nome),
+            el('span', { class: 'combo__valor' }, formatBRL(toCents(s.valor))),
+        );
+        escolher.addEventListener('click', () => escolherSalario(s));
+        const remover = el('button', { type: 'button', class: 'combo__remove', 'aria-label': `Remover ${s.nome}` }, '×');
         remover.addEventListener('click', () => {
             estado.salarios = removerSalario(estado.salarios, s.nome);
             salvarSalarios(armazenamento(), estado.salarios);
             renderizarSalarios();
             mostrarToast(`${s.nome} removido`);
+            focarPrimeiraOpcao();
         });
-        li.append(
-            el('span', { class: 'salary-list__nome' }, s.nome),
-            el('span', { class: 'salary-list__valor' }, formatBRL(toCents(s.valor))),
-            remover,
-        );
+        li.append(escolher, remover);
         return li;
     }));
     $('listaSalariosVazia').hidden = estado.salarios.length > 0;
-    sincronizarSelectSalario();
+    sincronizarTagSalario();
 }
 
-function adicionarSalarioDoPainel() {
-    const nome = $('novoSalarioNome').value;
-    const r = adicionarSalario(estado.salarios, nome, $('novoSalarioValor').value);
-    const erro = $('salarioErro');
+function atualizarBotaoSalvar() {
+    $('salvarSalarioAtual').disabled = !normalizarDecimal($('salarioBase').value);
+}
+
+function abrirListaSalarios() {
+    $('salariosPopover').hidden = false;
+    $('salariosToggle').setAttribute('aria-expanded', 'true');
+    atualizarBotaoSalvar();
+}
+
+function fecharListaSalarios({ focarCampo = false } = {}) {
+    if ($('salariosPopover').hidden) return;
+    $('salariosPopover').hidden = true;
+    $('salariosToggle').setAttribute('aria-expanded', 'false');
+    $('salvarSalarioForm').hidden = true;
+    $('salvarSalarioAtual').hidden = false;
+    $('salarioErro').hidden = true;
+    if (focarCampo) $('salarioBase').focus();
+}
+
+function focarPrimeiraOpcao() {
+    const primeira = $('listaSalarios').querySelector('.combo__option');
+    (primeira ?? $('salvarSalarioAtual')).focus();
+}
+
+function escolherSalario(item) {
+    $('salarioBase').value = formatarEntradaMoeda(item.valor);
+    salvarSalario();
+    sincronizarTagSalario();
+    fecharListaSalarios({ focarCampo: true });
+    estado.recalcular();
+}
+
+function mostrarFormSalvar() {
+    $('salvarSalarioAtual').hidden = true;
+    $('salvarSalarioForm').hidden = false;
+    $('salarioErro').hidden = true;
+    const atual = encontrarPorValor(estado.salarios, $('salarioBase').value);
+    $('novoSalarioNome').value = atual ? atual.nome : '';
+    $('novoSalarioNome').focus();
+}
+
+function confirmarSalvarSalario() {
+    const r = adicionarSalario(estado.salarios, $('novoSalarioNome').value, $('salarioBase').value);
     if (r.erro) {
-        erro.textContent = r.erro;
-        erro.hidden = false;
+        $('salarioErro').textContent = r.erro;
+        $('salarioErro').hidden = false;
         return;
     }
-    erro.hidden = true;
     estado.salarios = r.lista;
     if (!salvarSalarios(armazenamento(), estado.salarios)) {
         mostrarToast('Não foi possível salvar neste navegador.');
     }
     renderizarSalarios();
     mostrarToast(r.atualizado ? 'Salário atualizado' : 'Salário salvo');
-    $('novoSalarioNome').value = '';
-    $('novoSalarioValor').value = '';
-    $('novoSalarioNome').focus();
+    fecharListaSalarios({ focarCampo: true });
 }
 
-function iniciarSalarios(recalcular) {
+function iniciarSalarios() {
     estado.salarios = carregarSalarios(armazenamento());
     renderizarSalarios();
 
-    $('gerenciarSalarios').addEventListener('click', () => {
-        const painel = $('painelSalarios');
-        painel.hidden = !painel.hidden;
-        $('gerenciarSalarios').setAttribute('aria-expanded', String(!painel.hidden));
-        $('gerenciarSalarios').textContent = painel.hidden ? 'Gerenciar salários' : 'Fechar';
-        if (!painel.hidden) $('novoSalarioNome').focus();
+    $('salariosToggle').addEventListener('click', () => {
+        if ($('salariosPopover').hidden) {
+            abrirListaSalarios();
+            focarPrimeiraOpcao();
+        } else {
+            fecharListaSalarios({ focarCampo: true });
+        }
     });
 
-    $('salarioSalvoSelect').addEventListener('change', () => {
-        const item = estado.salarios.find((s) => s.nome === $('salarioSalvoSelect').value);
-        if (!item) return;
-        $('salarioBase').value = formatarEntradaMoeda(item.valor);
-        salvarSalario();
-        recalcular();
+    // Seta para baixo no campo abre a lista.
+    $('salarioBase').addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            abrirListaSalarios();
+            focarPrimeiraOpcao();
+        }
     });
 
-    $('adicionarSalario').addEventListener('click', adicionarSalarioDoPainel);
-    for (const id of ['novoSalarioNome', 'novoSalarioValor']) {
-        $(id).addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                adicionarSalarioDoPainel();
-            }
-        });
-    }
-    $('novoSalarioValor').addEventListener('blur', () => {
-        $('novoSalarioValor').value = formatarEntradaMoeda($('novoSalarioValor').value);
+    // Setas navegam entre as opções; Esc fecha.
+    $('salariosPopover').addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            fecharListaSalarios({ focarCampo: true });
+            return;
+        }
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        const itens = [...$('salariosPopover').querySelectorAll('.combo__option, .combo__add:not([hidden])')];
+        const i = itens.indexOf(document.activeElement);
+        if (i === -1) return;
+        e.preventDefault();
+        const proximo = e.key === 'ArrowDown' ? Math.min(i + 1, itens.length - 1) : i - 1;
+        if (proximo < 0) $('salarioBase').focus();
+        else itens[proximo].focus();
+    });
+
+    $('salvarSalarioAtual').addEventListener('click', mostrarFormSalvar);
+    $('confirmarSalvarSalario').addEventListener('click', confirmarSalvarSalario);
+    $('novoSalarioNome').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            confirmarSalvarSalario();
+        }
+    });
+
+    // Clique fora fecha a lista.
+    // composedPath: o "×" some da tela ao remover, mas o clique foi dentro.
+    document.addEventListener('click', (e) => {
+        if (!e.composedPath().includes($('salarioCombo'))) fecharListaSalarios();
     });
 }
+
 
 function lerFormulario() {
     const valores = Object.fromEntries(CAMPOS.map((c) => [
@@ -367,8 +430,9 @@ function resetar() {
     estado.diasManuais = { diasUteis: false, diasDescanso: false };
     estado.avisosUrl = [];
     apagarSalarioSalvo();
-    // A lista de salários com nome é mantida; só o select volta para "Digitar valor".
-    $('salarioSalvoSelect').value = '';
+    // A lista de salários com nome é mantida; só some a etiqueta do campo.
+    sincronizarTagSalario();
+    fecharListaSalarios();
     atualizarDias();
     renderizar();
     atualizarUrl();
@@ -438,11 +502,12 @@ function init() {
 
     $('form').addEventListener('input', (evento) => {
         const id = evento.target.id;
-        // Campos do painel de salários não mudam o cálculo.
-        if (id === 'novoSalarioNome' || id === 'novoSalarioValor' || id === 'salarioSalvoSelect') return;
+        // O nome do salário (lista) não muda o cálculo.
+        if (id === 'novoSalarioNome') return;
         if (id === 'salarioBase') {
             salvarSalario();
-            sincronizarSelectSalario();
+            sincronizarTagSalario();
+            atualizarBotaoSalvar();
         }
         if (CAMPOS_DIAS.includes(id)) {
             estado.diasManuais[id] = true;
@@ -468,7 +533,8 @@ function init() {
     $('copiarLink').addEventListener('click', copiarLink);
     $('baixarPdf').addEventListener('click', baixarPdf);
     $('resetar').addEventListener('click', resetar);
-    iniciarSalarios(recalcular);
+    estado.recalcular = recalcular;
+    iniciarSalarios();
     $('themeToggle').addEventListener('click', alternarTema);
     atualizarBotaoTema();
     observarKpis();

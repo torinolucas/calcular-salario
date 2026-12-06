@@ -58,45 +58,31 @@
 
         <fieldset class="fieldset">
             <legend>Remuneração</legend>
-            <div class="field field--full">
-                <div class="field__label field__label--between">
-                    <label for="salarioSalvoSelect">Salário salvo</label>
-                    <button type="button" id="gerenciarSalarios" class="btn-link" aria-expanded="false" aria-controls="painelSalarios">Gerenciar salários</button>
-                </div>
-                <select id="salarioSalvoSelect" name="salarioSalvoSelect">
-                    <option value="">Digitar valor</option>
-                </select>
-            </div>
-
-            <div id="painelSalarios" class="salary-panel" hidden>
-                <p class="salary-panel__hint">Crie salários com nome (ex.: L13, L17) para escolher no select. Ficam salvos só neste navegador.</p>
-                <div class="salary-panel__form">
-                    <div class="field">
-                        <label for="novoSalarioNome">Nome</label>
-                        <input type="text" id="novoSalarioNome" maxlength="40" autocomplete="off" placeholder="L13">
-                    </div>
-                    <div class="field">
-                        <label for="novoSalarioValor">Valor</label>
-                        <div class="input-adorn input-adorn--prefix">
-                            <span class="input-adorn__affix" aria-hidden="true">R$</span>
-                            <input type="text" id="novoSalarioValor" inputmode="decimal" autocomplete="off" placeholder="0,00">
-                        </div>
-                    </div>
-                    <button type="button" id="adicionarSalario" class="btn btn--outline">Adicionar</button>
-                </div>
-                <p id="salarioErro" class="salary-panel__error" role="alert" hidden></p>
-                <ul id="listaSalarios" class="salary-list" aria-label="Salários salvos"></ul>
-                <p id="listaSalariosVazia" class="salary-panel__hint">Nenhum salário salvo ainda.</p>
-            </div>
-
             <div class="grid">
-                <div class="field">
+                <div class="field combo" id="salarioCombo">
                     <label for="salarioBase">Salário base</label>
-                    <div class="input-adorn input-adorn--prefix">
+                    <div class="input-adorn input-adorn--prefix combo__control">
                         <span class="input-adorn__affix" aria-hidden="true">R$</span>
-                        <input type="text" id="salarioBase" name="salarioBase" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="salarioSalvo">
+                        <input type="text" id="salarioBase" name="salarioBase" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="salarioTag salarioSalvo">
+                        <span id="salarioTag" class="combo__tag" hidden></span>
+                        <button type="button" id="salariosToggle" class="combo__toggle" aria-label="Salários salvos" aria-haspopup="true" aria-expanded="false" aria-controls="salariosPopover">
+                            <svg class="icon" aria-hidden="true"><use href="#i-chevron"/></svg>
+                        </button>
                     </div>
                     <span id="salarioSalvo" class="saved-badge" hidden>Valor salvo neste navegador</span>
+
+                    <div id="salariosPopover" class="combo__popover" hidden>
+                        <ul id="listaSalarios" class="combo__list" aria-label="Salários salvos"></ul>
+                        <p id="listaSalariosVazia" class="combo__empty">Nenhum salário salvo. Digite um valor e salve com um nome, como L13.</p>
+                        <div class="combo__footer">
+                            <button type="button" id="salvarSalarioAtual" class="combo__add">+ Salvar valor atual</button>
+                            <div id="salvarSalarioForm" class="combo__form" hidden>
+                                <input type="text" id="novoSalarioNome" maxlength="40" autocomplete="off" placeholder="Nome (ex.: L13)" aria-label="Nome do salário">
+                                <button type="button" id="confirmarSalvarSalario" class="btn btn--primary btn--small">Salvar</button>
+                            </div>
+                            <p id="salarioErro" class="combo__error" role="alert" hidden></p>
+                        </div>
+                    </div>
                 </div>
                 <div class="field">
                     <label for="bonificacao">Bonificação</label>

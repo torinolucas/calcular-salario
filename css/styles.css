@@ -335,83 +335,205 @@ input.is-manual {
     padding-right: 30px;
 }
 
-/* Salários salvos */
-.field--full {
-    margin-bottom: 14px;
+/* Salário base com lista de salários salvos (L13, L17...) */
+.combo {
+    position: relative;
 }
 
-.field__label--between {
-    justify-content: space-between;
+.combo__control input {
+    padding-right: 40px;
 }
 
-.salary-panel {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 14px;
-    padding: 14px;
+.combo.has-tag .combo__control input {
+    padding-right: 96px;
+}
+
+.combo__tag {
+    position: absolute;
+    top: 50%;
+    right: 38px;
+    transform: translateY(-50%);
+    max-width: 56px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--info-bg);
+    border: 1px solid var(--info-border);
+    border-radius: 999px;
+    pointer-events: none;
+}
+
+.combo__toggle {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.combo__toggle:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+}
+
+.combo__toggle .icon {
+    transition: transform 0.15s var(--ease);
+}
+
+.combo__toggle[aria-expanded="true"] .icon {
+    transform: rotate(180deg);
+}
+
+.combo__popover {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    width: max(100%, 300px);
+    max-width: calc(100vw - 32px);
+    padding: 6px;
     background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
-.salary-panel__hint {
+.combo__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.combo__item {
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+}
+
+.combo__item:hover,
+.combo__item:focus-within {
+    background: var(--surface-hover);
+}
+
+.combo__item.is-selected .combo__nome {
+    color: var(--accent);
+}
+
+.combo__option {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.combo__nome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.combo__valor {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+
+.combo__remove {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin-right: 4px;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.combo__remove:hover {
+    color: var(--danger);
+    background: var(--surface-hover);
+}
+
+.combo__empty {
+    padding: 8px 10px;
     font-size: 12px;
     color: var(--muted);
 }
 
-.salary-panel__form {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
-    gap: 10px;
-    align-items: end;
+.combo__footer {
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
 }
 
-.salary-panel__form .btn {
-    height: 38px;
+.combo__add {
+    width: 100%;
+    padding: 8px 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
 }
 
-.salary-panel__error {
+.combo__add:hover:not(:disabled) {
+    background: var(--surface-hover);
+}
+
+.combo__add:disabled {
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.combo__form {
+    display: flex;
+    gap: 8px;
+    padding: 4px;
+}
+
+.combo__form input {
+    height: 32px;
+}
+
+.combo__error {
+    padding: 4px 10px 6px;
     font-size: 12px;
     color: var(--danger);
-}
-
-.salary-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.salary-list li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-}
-
-.salary-list__nome {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text);
-}
-
-.salary-list__valor {
-    color: var(--text-2);
-}
-
-.salary-list .btn-link {
-    margin: 0;
-    color: var(--danger);
-}
-
-@media (max-width: 640px) {
-    .salary-panel__form {
-        grid-template-columns: minmax(0, 1fr);
-    }
 }
 
 .saved-badge {
@@ -749,6 +871,17 @@ input.is-manual {
 .payslip__table tbody th {
     font-weight: 500;
     color: var(--text);
+    /* Descrição quebra linha quando falta espaço, para os valores caberem. */
+    white-space: normal;
+    min-width: 140px;
+}
+
+@media (max-width: 1240px) {
+    .payslip__table th,
+    .payslip__table td {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
 }
 
 .payslip__table tbody td {
@@ -988,17 +1121,21 @@ input.is-manual {
 /* 8. Responsivo ------------------------------------------------------------ */
 
 /* Formulário fixo ao rolar, só quando cabe inteiro na tela. */
-@media (min-width: 961px) and (min-height: 900px) {
+@media (min-width: 1081px) and (min-height: 900px) {
     .form {
         position: sticky;
         top: 20px;
     }
 }
 
-@media (max-width: 960px) {
+/* Abaixo de 1080px as duas colunas não cabem com a tabela de 5 colunas. */
+@media (max-width: 1080px) {
     .layout {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+@media (max-width: 960px) {
 
     /* Espaço para a barra fixa do líquido. */
     body.has-mobile-net {
