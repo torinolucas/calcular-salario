@@ -63,8 +63,9 @@
                     <label for="salarioBase">Salário base</label>
                     <div class="input-adorn input-adorn--prefix">
                         <span class="input-adorn__affix" aria-hidden="true">R$</span>
-                        <input type="text" id="salarioBase" name="salarioBase" inputmode="decimal" autocomplete="off" placeholder="0,00">
+                        <input type="text" id="salarioBase" name="salarioBase" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="salarioSalvo">
                     </div>
+                    <span id="salarioSalvo" class="saved-badge" hidden>Valor salvo neste navegador</span>
                 </div>
                 <div class="field">
                     <label for="bonificacao">Bonificação</label>

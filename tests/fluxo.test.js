@@ -195,6 +195,53 @@ describe('campos e recálculo', () => {
     });
 });
 
+describe('salário salvo no navegador', () => {
+    it('digitar salva; ao abrir sem salário no link, preenche e calcula', async () => {
+        await abrir('?mesRef=10&anoRef=2026');
+        await mudar('salarioBase', '7.864,73');
+        expect(localStorage.getItem('calcSalario_salarioBase')).toBe('7864.73');
+
+        await abrir('?bonificacao=2500&he75=2&mesRef=10&anoRef=2026');
+        expect($('salarioBase').value).toBe('7.864,73');
+        expect($('salarioSalvo').hidden).toBe(false);
+        expect($('liquido').textContent).toBe('R$ 7.863,60');
+        expect(params()).toMatchObject({ salarioBase: '7864.73' });
+    });
+
+    it('mantém o valor salvo pela versão anterior (mesma chave)', async () => {
+        localStorage.setItem('calcSalario_salarioBase', '4000');
+        await abrir('?mesRef=10&anoRef=2026');
+        expect($('salarioBase').value).toBe('4.000,00');
+    });
+
+    it('salário do link tem prioridade e não apaga o salvo', async () => {
+        localStorage.setItem('calcSalario_salarioBase', '4000');
+        await abrir('?salarioBase=7864.73&mesRef=10&anoRef=2026');
+        expect($('salarioBase').value).toBe('7.864,73');
+        expect($('salarioSalvo').hidden).toBe(true);
+        expect(localStorage.getItem('calcSalario_salarioBase')).toBe('4000');
+    });
+
+    it('editar esconde o aviso; apagar o campo apaga o salvo', async () => {
+        localStorage.setItem('calcSalario_salarioBase', '4000');
+        await abrir('?mesRef=10&anoRef=2026');
+        await mudar('salarioBase', '5000');
+        expect($('salarioSalvo').hidden).toBe(true);
+        expect(localStorage.getItem('calcSalario_salarioBase')).toBe('5000');
+        await mudar('salarioBase', '');
+        expect(localStorage.getItem('calcSalario_salarioBase')).toBeNull();
+    });
+
+    it('resetar apaga o salário salvo', async () => {
+        localStorage.setItem('calcSalario_salarioBase', '4000');
+        await abrir('?mesRef=10&anoRef=2026');
+        $('resetar').click();
+        expect(localStorage.getItem('calcSalario_salarioBase')).toBeNull();
+        await abrir('?mesRef=10&anoRef=2026');
+        expect($('salarioBase').value).toBe('');
+    });
+});
+
 describe('botões', () => {
     it('copiar link copia a URL atual e mostra "Copiado!" por 2 s', async () => {
         await abrir('?salarioBase=4000&mesRef=10&anoRef=2026');

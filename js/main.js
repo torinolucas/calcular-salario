@@ -80,6 +80,31 @@ function atualizarDias() {
 /** Campos com máscara de moeda: a tela mostra "7.864,73", o cálculo e a URL recebem "7864.73". */
 const CAMPOS_MOEDA = ['salarioBase'];
 
+/* ---------- Salário salvo no navegador ---------- */
+
+/** Mesma chave da versão anterior, para manter o valor de quem já usava. */
+const CHAVE_SALARIO = 'calcSalario_salarioBase';
+
+function lerSalarioSalvo() {
+    try { return localStorage.getItem(CHAVE_SALARIO); } catch { return null; }
+}
+
+function salvarSalario() {
+    const valor = normalizarDecimal($('salarioBase').value);
+    try {
+        if (valor) localStorage.setItem(CHAVE_SALARIO, valor);
+        else localStorage.removeItem(CHAVE_SALARIO);
+    } catch {
+        // navegação privada ou armazenamento bloqueado: segue sem salvar
+    }
+    $('salarioSalvo').hidden = true;
+}
+
+function apagarSalarioSalvo() {
+    try { localStorage.removeItem(CHAVE_SALARIO); } catch { /* sem armazenamento */ }
+    $('salarioSalvo').hidden = true;
+}
+
 function lerFormulario() {
     const valores = Object.fromEntries(CAMPOS.map((c) => [
         c,
@@ -245,6 +270,7 @@ function resetar() {
     $('anoRef').value = String(hoje.getFullYear());
     estado.diasManuais = { diasUteis: false, diasDescanso: false };
     estado.avisosUrl = [];
+    apagarSalarioSalvo();
     atualizarDias();
     renderizar();
     atualizarUrl();
@@ -289,6 +315,15 @@ function init() {
         else if (CAMPOS_MOEDA.includes(campo)) $(campo).value = formatarEntradaMoeda(valor);
         else $(campo).value = valor;
     }
+
+    // Sem salário no link: usa o salvo neste navegador.
+    if (!('salarioBase' in inicial.valores)) {
+        const salvo = lerSalarioSalvo();
+        if (salvo) {
+            $('salarioBase').value = formatarEntradaMoeda(salvo);
+            $('salarioSalvo').hidden = false;
+        }
+    }
     atualizarDias();
 
     // Máscara de moeda: formata ao sair do campo ("4000" → "4.000,00").
@@ -305,6 +340,7 @@ function init() {
 
     $('form').addEventListener('input', (evento) => {
         const id = evento.target.id;
+        if (id === 'salarioBase') salvarSalario();
         if (CAMPOS_DIAS.includes(id)) {
             estado.diasManuais[id] = true;
             atualizarDias();

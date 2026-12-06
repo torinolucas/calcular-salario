@@ -335,6 +335,11 @@ input.is-manual {
     padding-right: 30px;
 }
 
+.saved-badge {
+    font-size: 12px;
+    color: var(--muted);
+}
+
 /* Callout informativo */
 .callout {
     display: flex;
