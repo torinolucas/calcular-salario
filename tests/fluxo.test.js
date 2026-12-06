@@ -178,12 +178,31 @@ describe('campos e recálculo', () => {
         expect(params()).toMatchObject({ salarioBase: '7864.73', bonificacao: '2500', he75: '2' });
     });
 
-    it('salário formata ao sair do campo', async () => {
+    it('salário preenche os centavos ao digitar: 12345 → 123,45', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await mudar('salarioBase', '4000');
-        $('salarioBase').dispatchEvent(new Event('blur'));
+        // Digitação tecla a tecla.
+        for (const parcial of ['1', '12', '123', '1234', '12345']) {
+            $('salarioBase').value = parcial.length === 1 ? parcial : `${$('salarioBase').value}${parcial.at(-1)}`;
+            $('salarioBase').dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        expect($('salarioBase').value).toBe('123,45');
+        await espera(DEBOUNCE);
+        expect(params().salarioBase).toBe('123.45');
+
+        // Backspace tira o último dígito.
+        $('salarioBase').value = '123,4';
+        $('salarioBase').dispatchEvent(new Event('input', { bubbles: true }));
+        expect($('salarioBase').value).toBe('12,34');
+
+        // Colar valor formatado mantém o valor.
+        await mudar('salarioBase', '7.864,73');
+        expect($('salarioBase').value).toBe('7.864,73');
+        expect(params().salarioBase).toBe('7864.73');
+    });
+
+    it('salário do link aparece com centavos', async () => {
+        await abrir('?salarioBase=4000&mesRef=10&anoRef=2026');
         expect($('salarioBase').value).toBe('4.000,00');
-        expect(params().salarioBase).toBe('4000');
     });
 
     it('ordem: base, bônus, sobreaviso, horas extras, DSR, descontos', async () => {
@@ -225,7 +244,7 @@ describe('salário salvo no navegador', () => {
     it('editar esconde o aviso; apagar o campo apaga o salvo', async () => {
         localStorage.setItem('calcSalario_salarioBase', '4000');
         await abrir('?mesRef=10&anoRef=2026');
-        await mudar('salarioBase', '5000');
+        await mudar('salarioBase', '5.000,00');
         expect($('salarioSalvo').hidden).toBe(true);
         expect(localStorage.getItem('calcSalario_salarioBase')).toBe('5000');
         await mudar('salarioBase', '');
@@ -258,7 +277,7 @@ describe('salários com nome (L13, L17...) no campo Salário base', () => {
     it('digitar o valor, salvar com nome e escolher depois na lista', async () => {
         await abrir('?bonificacao=2500&he75=2&mesRef=10&anoRef=2026');
         await salvarComo('7.864,73', 'L13');
-        await salvarComo('10000', 'L17');
+        await salvarComo('10.000,00', 'L17');
         expect(aberta()).toBe(false);
         expect(JSON.parse(localStorage.getItem('calcSalario_salarios')))
             .toEqual([{ nome: 'L13', valor: '7864.73' }, { nome: 'L17', valor: '10000' }]);
@@ -281,7 +300,7 @@ describe('salários com nome (L13, L17...) no campo Salário base', () => {
         await abrir('?salarioBase=5000&mesRef=10&anoRef=2026');
         expect($('salarioTag').hidden).toBe(false);
         expect($('salarioTag').textContent).toBe('L13');
-        await mudar('salarioBase', '5100');
+        await mudar('salarioBase', '5.100,00');
         expect($('salarioTag').hidden).toBe(true);
         await mudar('salarioBase', '5.000,00');
         expect($('salarioTag').textContent).toBe('L13');
@@ -296,7 +315,7 @@ describe('salários com nome (L13, L17...) no campo Salário base', () => {
 
     it('nome vazio mostra erro e não salva', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await salvarComo('5000', '   ');
+        await salvarComo('5.000,00', '   ');
         expect($('salarioErro').hidden).toBe(false);
         expect($('salarioErro').textContent).toMatch(/nome/);
         expect(localStorage.getItem('calcSalario_salarios')).toBeNull();
@@ -304,8 +323,8 @@ describe('salários com nome (L13, L17...) no campo Salário base', () => {
 
     it('mesmo nome atualiza o valor; × remove sem fechar a lista', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await salvarComo('5000', 'L13');
-        await salvarComo('5500', 'l13');
+        await salvarComo('5.000,00', 'L13');
+        await salvarComo('5.500,00', 'l13');
         $('salariosToggle').click();
         expect(opcoes()).toEqual(['l13R$ 5.500,00']);
         $('listaSalarios').querySelector('.combo__remove').click();
@@ -345,7 +364,7 @@ describe('salários com nome (L13, L17...) no campo Salário base', () => {
 
     it('nome com HTML aparece como texto', async () => {
         await abrir('?mesRef=10&anoRef=2026');
-        await salvarComo('5000', '<img src=x onerror=alert(1)>');
+        await salvarComo('5.000,00', '<img src=x onerror=alert(1)>');
         expect($('listaSalarios').querySelector('img')).toBeNull();
         expect($('salarioTag').textContent).toBe('<img src=x onerror=alert(1)>');
     });

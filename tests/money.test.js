@@ -96,3 +96,32 @@ describe('entrada em moeda', () => {
         expect(semZerosFinais('2.500,00')).toBe('2.500');
     });
 });
+
+import { mascararMoeda } from '../js/core/money.js';
+
+describe('máscara de moeda ao digitar', () => {
+    it('os dois últimos dígitos são os centavos', () => {
+        expect(mascararMoeda('1')).toBe('0,01');
+        expect(mascararMoeda('12')).toBe('0,12');
+        expect(mascararMoeda('123')).toBe('1,23');
+        expect(mascararMoeda('12345')).toBe('123,45');
+        expect(mascararMoeda('786473')).toBe('7.864,73');
+    });
+
+    it('reformata o texto já mascarado ao continuar digitando ou apagar', () => {
+        expect(mascararMoeda('123,456')).toBe('1.234,56');
+        expect(mascararMoeda('123,4')).toBe('12,34');
+        expect(mascararMoeda('0,0')).toBe('0,00');
+    });
+
+    it('colar valor formatado mantém o valor', () => {
+        expect(mascararMoeda('7.864,73')).toBe('7.864,73');
+        expect(mascararMoeda('R$ 10.000,00')).toBe('10.000,00');
+    });
+
+    it('vazio, sem dígitos e limite', () => {
+        expect(mascararMoeda('')).toBe('');
+        expect(mascararMoeda('abc')).toBe('');
+        expect(mascararMoeda('1234567890123')).toBe('123.456.789,01');
+    });
+});

@@ -1,7 +1,7 @@
 import { calcularFolha } from './core/folha.js';
 import { calcularDias } from './core/calendario.js';
 import { ANOS_DISPONIVEIS } from './core/tabelas/index.js';
-import { formatBRL, toCents, normalizarDecimal, formatarEntradaMoeda } from './core/money.js';
+import { formatBRL, toCents, normalizarDecimal, formatarEntradaMoeda, mascararMoeda } from './core/money.js';
 import { CAMPOS, CAMPOS_DIAS, parseParams, toParams } from './ui/url-state.js';
 import { MESES, toViewModel, descreverDias } from './ui/view-model.js';
 import {
@@ -488,10 +488,14 @@ function init() {
     }
     atualizarDias();
 
-    // Máscara de moeda: formata ao sair do campo ("4000" → "4.000,00").
+    // Máscara de moeda ao digitar: os dois últimos dígitos são os centavos
+    // ("12345" → "123,45"). Roda antes do recálculo do formulário.
     for (const campo of CAMPOS_MOEDA) {
-        $(campo).addEventListener('blur', () => {
-            $(campo).value = formatarEntradaMoeda($(campo).value);
+        $(campo).addEventListener('input', () => {
+            const campoEl = $(campo);
+            campoEl.value = mascararMoeda(campoEl.value);
+            const fim = campoEl.value.length;
+            try { campoEl.setSelectionRange(fim, fim); } catch { /* campo sem seleção */ }
         });
     }
 

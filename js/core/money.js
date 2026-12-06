@@ -157,6 +157,20 @@ export function formatarEntradaMoeda(value) {
     return formatNumber(toCents(normal));
 }
 
+/** Limite da máscara: 11 dígitos = até R$ 999.999.999,99. */
+const MAX_DIGITOS_MOEDA = 11;
+
+/**
+ * Máscara de moeda ao digitar (estilo caixa eletrônico): só dígitos contam e
+ * os dois últimos são os centavos. "12345" → "123,45", "7.864,73" → "7.864,73".
+ * Sem dígitos → "".
+ */
+export function mascararMoeda(texto) {
+    const digitos = String(texto ?? '').replace(/\D/g, '').replace(/^0+/, '').slice(0, MAX_DIGITOS_MOEDA);
+    if (!digitos) return String(texto ?? '').replace(/\D/g, '') ? '0,00' : '';
+    return formatNumber(Number(digitos));
+}
+
 /** Remove zeros finais da parte decimal: "30,00" → "30", "27,50" → "27,5". */
 export function semZerosFinais(texto) {
     return String(texto).replace(/,(\d*?)0+$/, ',$1').replace(/,$/, '');
