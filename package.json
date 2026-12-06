@@ -13,6 +13,7 @@
     "start": "npx --yes serve -l 8080 ."
   },
   "devDependencies": {
+    "jsdom": "^31.0.1",
     "vitest": "5.1.2"
   }
 }

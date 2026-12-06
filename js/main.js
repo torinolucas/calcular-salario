@@ -309,7 +309,12 @@ function init() {
             estado.diasManuais[id] = true;
             atualizarDias();
         }
-        if (id === 'mesRef' || id === 'anoRef') atualizarDias();
+        if (id === 'mesRef' || id === 'anoRef') {
+            // Nova competência: os dias voltam a vir do calendário,
+            // mesmo que tenham vindo do link ou sido editados.
+            estado.diasManuais = { diasUteis: false, diasDescanso: false };
+            atualizarDias();
+        }
         recalcular();
     });
     $('form').addEventListener('submit', (evento) => evento.preventDefault());
