@@ -242,6 +242,87 @@ describe('salário salvo no navegador', () => {
     });
 });
 
+describe('salários com nome (L13, L17...)', () => {
+    async function criar(nome, valor) {
+        $('novoSalarioNome').value = nome;
+        $('novoSalarioValor').value = valor;
+        $('adicionarSalario').click();
+    }
+    const opcoes = () => [...$('salarioSalvoSelect').options].map((o) => o.textContent);
+
+    it('criar salários e escolher no select preenche o salário e recalcula', async () => {
+        await abrir('?bonificacao=2500&he75=2&mesRef=10&anoRef=2026');
+        $('gerenciarSalarios').click();
+        expect($('painelSalarios').hidden).toBe(false);
+
+        await criar('L17', '10.000,00');
+        await criar('L13', '7864,73');
+        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 7.864,73', 'L17 — R$ 10.000,00']);
+        expect(JSON.parse(localStorage.getItem('calcSalario_salarios')))
+            .toEqual([{ nome: 'L13', valor: '7864.73' }, { nome: 'L17', valor: '10000' }]);
+
+        $('salarioSalvoSelect').value = 'L13';
+        $('salarioSalvoSelect').dispatchEvent(new Event('change', { bubbles: true }));
+        await espera(DEBOUNCE);
+        expect($('salarioBase').value).toBe('7.864,73');
+        expect($('liquido').textContent).toBe('R$ 7.863,60');
+        expect(params()).toMatchObject({ salarioBase: '7864.73' });
+    });
+
+    it('a lista continua ao reabrir; o select mostra o salário do link', async () => {
+        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }, { nome: 'L17', valor: '10000' }]));
+        await abrir('?salarioBase=10000&mesRef=10&anoRef=2026');
+        expect($('salarioSalvoSelect').value).toBe('L17');
+        expect($('listaSalarios').children).toHaveLength(2);
+    });
+
+    it('digitar outro valor volta o select para "Digitar valor"', async () => {
+        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }]));
+        await abrir('?salarioBase=5000&mesRef=10&anoRef=2026');
+        expect($('salarioSalvoSelect').value).toBe('L13');
+        await mudar('salarioBase', '5100');
+        expect($('salarioSalvoSelect').value).toBe('');
+        await mudar('salarioBase', '5.000,00');
+        expect($('salarioSalvoSelect').value).toBe('L13');
+    });
+
+    it('nome vazio ou valor inválido mostra erro e não salva', async () => {
+        await abrir('?mesRef=10&anoRef=2026');
+        await criar('', '5000');
+        expect($('salarioErro').hidden).toBe(false);
+        expect($('salarioErro').textContent).toMatch(/nome/);
+        await criar('L13', '0');
+        expect($('salarioErro').textContent).toMatch(/valor/);
+        expect(localStorage.getItem('calcSalario_salarios')).toBeNull();
+    });
+
+    it('mesmo nome atualiza o valor; remover tira da lista e do select', async () => {
+        await abrir('?mesRef=10&anoRef=2026');
+        await criar('L13', '5000');
+        await criar('L13', '5500');
+        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 5.500,00']);
+        $('listaSalarios').querySelector('button').click();
+        expect(opcoes()).toEqual(['Digitar valor']);
+        expect(JSON.parse(localStorage.getItem('calcSalario_salarios'))).toEqual([]);
+        expect($('listaSalariosVazia').hidden).toBe(false);
+    });
+
+    it('resetar mantém a lista de salários', async () => {
+        localStorage.setItem('calcSalario_salarios', JSON.stringify([{ nome: 'L13', valor: '5000' }]));
+        await abrir('?salarioBase=5000&mesRef=10&anoRef=2026');
+        $('resetar').click();
+        expect($('salarioSalvoSelect').value).toBe('');
+        expect(opcoes()).toEqual(['Digitar valor', 'L13 — R$ 5.000,00']);
+    });
+
+    it('nome com HTML aparece como texto', async () => {
+        await abrir('?mesRef=10&anoRef=2026');
+        await criar('<img src=x onerror=alert(1)>', '5000');
+        expect($('listaSalarios').querySelector('img')).toBeNull();
+        expect(opcoes()[1]).toBe('<img src=x onerror=alert(1)> — R$ 5.000,00');
+    });
+});
+
 describe('botões', () => {
     it('copiar link copia a URL atual e mostra "Copiado!" por 2 s', async () => {
         await abrir('?salarioBase=4000&mesRef=10&anoRef=2026');
