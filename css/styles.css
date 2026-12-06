@@ -389,6 +389,19 @@ input.is-manual {
     padding: 0 12px;
 }
 
+.btn--primary {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.btn--primary:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+
+.btn--primary.is-success {
+    background: #047857;
+}
+
 .btn--outline {
     background: transparent;
     color: var(--text-2);
@@ -610,80 +623,26 @@ input.is-manual {
     color: var(--muted);
 }
 
-/* KPIs */
-.kpis {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.35fr;
-    gap: 12px;
-    margin: 0 0 28px;
-}
-
-.kpi {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 14px 16px;
-    background: var(--surface-raised);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-}
-
-.kpi dd {
-    margin: 0;
-}
-
-.kpi__label {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--muted);
-}
-
-.kpi__value {
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text);
-}
-
-.kpi__value--negative {
-    color: var(--danger);
-}
-
-.kpi__hint {
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.kpi--primary {
-    background: var(--success-bg);
-    border-color: var(--success-border);
-}
-
-.kpi--primary .kpi__label {
-    color: var(--success);
-}
-
-.kpi--primary .kpi__value {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--success);
-}
-
 /* Tabela */
 .table-wrap {
-    margin: 0 -12px;
     overflow-x: auto;
-    scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
-    border-radius: var(--radius-sm);
 }
 
 .payslip__table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 13px;
+    font-size: 14px;
+}
+
+.payslip__table th:first-child,
+.payslip__table td:first-child {
+    padding-left: 0;
+}
+
+.payslip__table th:last-child,
+.payslip__table td:last-child {
+    padding-right: 0;
 }
 
 .payslip__table th,
@@ -742,40 +701,44 @@ input.is-manual {
     text-align: right;
 }
 
-.num--desconto,
-.payslip__table tbody td.num--desconto,
-.payslip__table tfoot td.num--desconto {
+.payslip__table tbody td.num--desconto {
     color: var(--danger);
 }
 
-/* Bases de cálculo */
-.section-label {
-    margin-top: 0;
-}
-
-.table-wrap + .section-label,
-#rodape {
-    margin-top: 0;
-}
-
-.table-wrap {
-    margin-bottom: 28px;
-}
-
-.footer-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    margin: 0;
-    overflow: hidden;
-    background: var(--border);
+/* Valor líquido */
+.net {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding: 20px 22px;
+    background: var(--surface-raised);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
 }
 
-.footer-grid__item {
-    padding: 12px 14px;
-    background: var(--surface);
+.net__label {
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+}
+
+.net__value {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--success);
+}
+
+/* Rodapé do holerite (bases) */
+.footer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 20px;
+    margin: 24px 0 0;
 }
 
 .footer-grid dt {
@@ -786,15 +749,13 @@ input.is-manual {
 .footer-grid dd {
     margin: 2px 0 0;
     font-size: 14px;
-    font-weight: 500;
     color: var(--text);
 }
 
-/* Accordion */
+/* Detalhes do cálculo */
 .accordion {
-    margin-top: 20px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    margin-top: 24px;
+    border-top: 1px solid var(--border);
 }
 
 .accordion__summary {
@@ -802,13 +763,12 @@ input.is-manual {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 12px 14px;
+    padding: 14px 0 0;
     font-size: 13px;
     font-weight: 500;
     color: var(--text-2);
     cursor: pointer;
     list-style: none;
-    border-radius: var(--radius-md);
 }
 
 .accordion__summary::-webkit-details-marker {
@@ -841,7 +801,7 @@ input.is-manual {
 }
 
 .accordion__content {
-    padding: 0 14px 12px;
+    padding: 8px 0 0;
 }
 
 .details__list {
@@ -1043,28 +1003,15 @@ input.is-manual {
         flex: 1;
     }
 
-    .kpis {
-        grid-template-columns: 1fr 1fr;
+    .net {
+        padding: 16px;
     }
 
-    .kpi--primary {
-        grid-column: 1 / -1;
-        order: -1;
-    }
-
-    .kpi__value {
-        font-size: 16px;
-    }
-
-    .kpi--primary .kpi__value {
+    .net__value {
         font-size: 26px;
     }
 
     /* Tabela não quebra: rola na horizontal. */
-    .table-wrap {
-        margin: 0 -16px 28px;
-        padding: 0 4px;
-    }
 
     .payslip__table {
         min-width: 580px;
@@ -1153,22 +1100,20 @@ input.is-manual {
         color: #52525b;
     }
 
-    .kpis {
-        margin-bottom: 16px;
-    }
-
-    .kpi {
-        border-radius: 0;
-        padding: 8px 12px;
-    }
-
-    .kpi--primary .kpi__value {
-        font-size: 20px;
-    }
-
     .table-wrap {
-        margin: 0 0 16px;
         overflow: visible;
+    }
+
+    .net {
+        margin-top: 14px;
+        padding: 10px 14px;
+        border-radius: 0;
+        background: #f4f4f5;
+        border-color: #a1a1aa;
+    }
+
+    .net__value {
+        font-size: 20px;
     }
 
     .payslip__table th,
@@ -1187,12 +1132,17 @@ input.is-manual {
     }
 
     .footer-grid {
-        grid-template-columns: repeat(3, 1fr);
-        border-radius: 0;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin-top: 14px;
     }
 
-    .footer-grid__item {
-        padding: 6px 8px;
+    .footer-grid dt {
+        font-size: 10px;
+    }
+
+    .footer-grid dd {
+        font-size: 12px;
     }
 
     .print-note {
@@ -1202,7 +1152,7 @@ input.is-manual {
         color: #52525b;
     }
 
-    .kpis,
+    .net,
     .payslip__table,
     .footer-grid {
         break-inside: avoid;

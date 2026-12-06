@@ -19,10 +19,6 @@ export function referenciaComUnidade(rubrica) {
     return '—';
 }
 
-function faixaIRRF(texto) {
-    return texto === '0,00' ? 'Isento' : `${semZerosFinais(texto)}%`;
-}
-
 /** Transforma o resultado de calcularFolha em textos prontos para a tela. */
 export function toViewModel(folha) {
     const { mes, ano } = folha.competencia;
@@ -32,7 +28,7 @@ export function toViewModel(folha) {
             id: r.id,
             codigo: r.codigo ?? '',
             descricao: r.descricao,
-            referencia: referenciaComUnidade(r),
+            referencia: r.referencia,
             vencimento: r.vencimento ? formatNumber(r.vencimento) : '',
             desconto: r.desconto ? formatNumber(r.desconto) : '',
         })),
@@ -47,13 +43,14 @@ export function toViewModel(folha) {
                 ? `${semZerosFinais(formatNumber(Math.round((folha.totalDescontos * 10000) / folha.totalVencimentos)))}% do bruto`
                 : '',
         },
+        // Mesmos rótulos e formato do rodapé do holerite.
         rodape: [
-            { rotulo: 'Salário base', valor: formatBRL(folha.rodape.salarioBase) },
-            { rotulo: 'Sal. contr. INSS', valor: formatBRL(folha.rodape.baseINSS) },
-            { rotulo: 'Base cálc. FGTS', valor: formatBRL(folha.rodape.baseFGTS) },
-            { rotulo: 'FGTS do mês', valor: formatBRL(folha.rodape.fgts) },
-            { rotulo: 'Base cálc. IRRF', valor: formatBRL(folha.rodape.baseIRRF) },
-            { rotulo: 'Faixa IRRF', valor: faixaIRRF(folha.rodape.faixaIRRF) },
+            { rotulo: 'Salário Base', valor: formatNumber(folha.rodape.salarioBase) },
+            { rotulo: 'Sal. Contr. INSS', valor: formatNumber(folha.rodape.baseINSS) },
+            { rotulo: 'Base Cálc. FGTS', valor: formatNumber(folha.rodape.baseFGTS) },
+            { rotulo: 'F.G.T.S do Mês', valor: formatNumber(folha.rodape.fgts) },
+            { rotulo: 'Base Cálc. IRRF', valor: formatNumber(folha.rodape.baseIRRF) },
+            { rotulo: 'Faixa IRRF', valor: folha.rodape.faixaIRRF },
         ],
         detalhes: folha.detalhes,
         avisos: folha.avisos,

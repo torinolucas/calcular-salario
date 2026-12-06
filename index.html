@@ -188,14 +188,8 @@
                 <p id="competencia" class="result__subtitle"></p>
             </div>
             <div class="result__actions">
-                <button type="button" id="baixarPdf" class="btn btn--outline btn--small" disabled>
-                    <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
-                    Baixar PDF
-                </button>
-                <button type="button" id="copiarLink" class="btn btn--outline btn--small">
-                    <svg class="icon" aria-hidden="true"><use id="copiarLinkIcone" href="#i-link"/></svg>
-                    <span id="copiarLinkTexto">Copiar link</span>
-                </button>
+                <button type="button" id="baixarPdf" class="btn btn--outline btn--small" disabled>Baixar PDF</button>
+                <button type="button" id="copiarLink" class="btn btn--primary btn--small"><span id="copiarLinkTexto">Copiar link</span></button>
             </div>
         </div>
 
@@ -210,23 +204,6 @@
         <p id="vazio" class="empty">Preencha o salário base para ver o cálculo.</p>
 
         <div id="holerite" class="payslip" hidden>
-            <dl class="kpis" aria-live="polite">
-                <div class="kpi">
-                    <dt class="kpi__label">Total bruto</dt>
-                    <dd class="kpi__value" id="kpiBruto"></dd>
-                </div>
-                <div class="kpi">
-                    <dt class="kpi__label">Total descontos</dt>
-                    <dd class="kpi__value kpi__value--negative" id="kpiDescontos"></dd>
-                    <dd class="kpi__hint" id="kpiDescontosPct"></dd>
-                </div>
-                <div class="kpi kpi--primary">
-                    <dt class="kpi__label">Valor líquido</dt>
-                    <dd class="kpi__value" id="liquido"></dd>
-                </div>
-            </dl>
-
-            <h3 class="section-label">Detalhamento</h3>
             <div class="table-wrap" tabindex="0" aria-label="Tabela de vencimentos e descontos">
                 <table class="payslip__table">
                     <caption class="sr-only">Vencimentos e descontos</caption>
@@ -250,7 +227,11 @@
                 </table>
             </div>
 
-            <h3 class="section-label">Bases de cálculo</h3>
+            <div class="net" aria-live="polite" aria-atomic="true">
+                <span class="net__label">Valor líquido</span>
+                <strong class="net__value" id="liquido"></strong>
+            </div>
+
             <dl id="rodape" class="footer-grid"></dl>
 
             <p class="print-note">Simulação gerada pela Calculadora de Salário. Não substitui o holerite oficial.</p>

@@ -124,9 +124,6 @@ function renderizar() {
     $('totalVencimentos').textContent = vm.totalVencimentos;
     $('totalDescontos').textContent = vm.totalDescontos;
 
-    $('kpiBruto').textContent = vm.kpis.bruto;
-    $('kpiDescontos').textContent = vm.kpis.descontos;
-    $('kpiDescontosPct').textContent = vm.kpis.percentualDescontos;
     $('liquido').textContent = vm.kpis.liquido;
     $('mobileNetValor').textContent = vm.kpis.liquido;
 
@@ -171,12 +168,10 @@ let copiadoTimer;
 function marcarCopiado() {
     const botao = $('copiarLink');
     botao.classList.add('is-success');
-    $('copiarLinkIcone').setAttribute('href', '#i-check');
     $('copiarLinkTexto').textContent = 'Copiado!';
     clearTimeout(copiadoTimer);
     copiadoTimer = setTimeout(() => {
         botao.classList.remove('is-success');
-        $('copiarLinkIcone').setAttribute('href', '#i-link');
         $('copiarLinkTexto').textContent = 'Copiar link';
     }, 2000);
 }
@@ -272,7 +267,7 @@ function observarKpis() {
         estado.kpisVisiveis = entradas.some((e) => e.isIntersecting);
         atualizarBarraMobile();
     }, { threshold: 0.2 });
-    observer.observe(document.querySelector('.kpis'));
+    observer.observe(document.querySelector('.net'));
     $('mobileNet').addEventListener('click', () => {
         $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
         $('resultado').focus({ preventScroll: true });
