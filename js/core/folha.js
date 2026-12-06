@@ -23,12 +23,32 @@ export const FATORES = {
 export const ALIQUOTA_FGTS = '8';
 
 const RUBRICAS_HORA = [
+    { campo: 'sobreaviso', descricao: 'HORAS SOBREAVISO' },
     { campo: 'he75', descricao: 'HORAS EXTRAS 75%' },
     { campo: 'he100', descricao: 'HORAS EXTRAS 100%' },
     { campo: 'heNoturna75', descricao: 'HORAS EXTRAS NOTURNAS 75%' },
     { campo: 'heNoturna100', descricao: 'HORAS EXTRAS NOTURNAS 100%' },
-    { campo: 'sobreaviso', descricao: 'HORAS SOBREAVISO' },
 ];
+
+/**
+ * Ordem das linhas na folha: base, bônus, sobreaviso, horas extras, DSR,
+ * depois os descontos. Para mudar a ordem, altere só esta lista.
+ */
+export const ORDEM_HOLERITE = [
+    'salarioBase', 'bonificacao', 'sobreaviso',
+    'he75', 'he100', 'heNoturna75', 'heNoturna100',
+    'dsr', 'inss', 'irrf',
+];
+
+/** Códigos da folha (holerite out/2026). Sem código conhecido: null. */
+export const CODIGOS = {
+    salarioBase: '8781',
+    dsr: '8125',
+    he75: '203',
+    bonificacao: '204',
+    inss: '998',
+    irrf: '999',
+};
 
 const ROTULOS = {
     salarioBase: 'Salário base',
@@ -187,9 +207,14 @@ export function calcularFolha(entrada) {
     const totalVencimentos = rubricas.reduce((s, r) => s + (r.vencimento ?? 0), 0);
     const totalDescontos = rubricas.reduce((s, r) => s + (r.desconto ?? 0), 0);
 
+    const posicao = (id) => ORDEM_HOLERITE.indexOf(id);
+    const rubricasOrdenadas = rubricas
+        .map((r) => ({ codigo: CODIGOS[r.id] ?? null, ...r }))
+        .sort((a, b) => posicao(a.id) - posicao(b.id));
+
     return {
         competencia: { mes, ano, anoTabela: tabela.ano },
-        rubricas,
+        rubricas: rubricasOrdenadas,
         totalVencimentos,
         totalDescontos,
         liquido: totalVencimentos - totalDescontos,

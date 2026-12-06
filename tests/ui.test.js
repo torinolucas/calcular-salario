@@ -58,9 +58,9 @@ describe('toViewModel', () => {
         expect(vm.titulo).toBe('Outubro de 2026');
         expect(vm.linhas.map((l) => [l.descricao, l.referencia, l.vencimento, l.desconto])).toEqual([
             ['DIAS NORMAIS', '30 d', '7.864,73', ''],
-            ['DSR S/ HORAS EXTRAS', '5 d', '34,88', ''],
-            ['HORAS EXTRAS 75%', '2 h', '181,38', ''],
             ['BONUS - COMPETENCIAS', '—', '2.500,00', ''],
+            ['HORAS EXTRAS 75%', '2 h', '181,38', ''],
+            ['DSR S/ HORAS EXTRAS', '5 d', '34,88', ''],
             ['I.N.S.S.', '9,34%', '', '988,07'],
             ['IMPOSTO DE RENDA', '27,5%', '', '1.729,32'],
         ]);

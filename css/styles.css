@@ -712,8 +712,15 @@ input.is-manual {
     color: var(--text);
 }
 
-.payslip__table tbody td:nth-child(2) {
+/* Referência (3ª coluna) e código em tom secundário. */
+.payslip__table tbody td:nth-child(3),
+.payslip__table tbody td.col-codigo {
     color: var(--muted);
+}
+
+.payslip__table .col-codigo {
+    width: 1%;
+    padding-right: 4px;
 }
 
 .payslip__table tbody tr {
@@ -1060,7 +1067,7 @@ input.is-manual {
     }
 
     .payslip__table {
-        min-width: 540px;
+        min-width: 580px;
     }
 
     .footer-grid {

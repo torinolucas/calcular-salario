@@ -17,7 +17,8 @@ describe('holerite outubro/2026', () => {
     const porId = Object.fromEntries(folha.rubricas.map((r) => [r.id, r]));
 
     it('rubricas iguais ao holerite', () => {
-        expect(folha.rubricas.map((r) => r.id)).toEqual(['salarioBase', 'dsr', 'he75', 'bonificacao', 'inss', 'irrf']);
+        expect(folha.rubricas.map((r) => r.id)).toEqual(['salarioBase', 'bonificacao', 'he75', 'dsr', 'inss', 'irrf']);
+        expect(folha.rubricas.map((r) => r.codigo)).toEqual(['8781', '204', '203', '8125', '998', '999']);
         expect(porId.salarioBase).toMatchObject({ descricao: 'DIAS NORMAIS', referencia: '30,00', vencimento: 786473 });
         expect(porId.dsr).toMatchObject({ descricao: 'DSR S/ HORAS EXTRAS', vencimento: 3488 });
         expect(porId.he75).toMatchObject({ descricao: 'HORAS EXTRAS 75%', referencia: '2,00', vencimento: 18138 });
@@ -61,6 +62,14 @@ describe('demais regras', () => {
         const f = calcularFolha({ mesRef: '10', anoRef: '2026' });
         expect(f.rubricas).toEqual([]);
         expect(f.liquido).toBe(0);
+    });
+
+    it('ordem: base, bônus, sobreaviso, horas extras, DSR, descontos', () => {
+        // Salário acima do redutor de 2026 para ter IRRF na folha.
+        const f = calcularFolha({ ...base, salarioBase: '7000', bonificacao: '250', he75: '1', he100: '1', heNoturna75: '1', heNoturna100: '1', sobreaviso: '3' });
+        expect(f.rubricas.map((r) => r.id)).toEqual([
+            'salarioBase', 'bonificacao', 'sobreaviso', 'he75', 'he100', 'heNoturna75', 'heNoturna100', 'dsr', 'inss', 'irrf',
+        ]);
     });
 
     it('fatores das horas extras e do sobreaviso', () => {

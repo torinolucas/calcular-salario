@@ -113,6 +113,7 @@ function renderizar() {
     $('linhas').replaceChildren(...vm.linhas.map((l) => {
         const tr = el('tr');
         tr.append(
+            el('td', { class: 'col-codigo' }, l.codigo || '—'),
             el('th', { scope: 'row' }, l.descricao),
             el('td', { class: 'num' }, l.referencia),
             el('td', { class: 'num' }, l.vencimento),

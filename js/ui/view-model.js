@@ -30,6 +30,7 @@ export function toViewModel(folha) {
         titulo: `${MESES[mes - 1] ?? ''} de ${ano}`,
         linhas: folha.rubricas.map((r) => ({
             id: r.id,
+            codigo: r.codigo ?? '',
             descricao: r.descricao,
             referencia: referenciaComUnidade(r),
             vencimento: r.vencimento ? formatNumber(r.vencimento) : '',
