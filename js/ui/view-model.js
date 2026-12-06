@@ -1,9 +1,27 @@
-import { formatNumber, formatBRL } from '../core/money.js';
+import { formatNumber, formatBRL, semZerosFinais } from '../core/money.js';
 
 export const MESES = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
 ];
+
+const RUBRICAS_HORA = ['he75', 'he100', 'heNoturna75', 'heNoturna100', 'sobreaviso'];
+
+/**
+ * Referência com unidade explícita:
+ * dias → "30 d", horas → "2 h", alíquotas → "9,34%" / "27,5%".
+ */
+export function referenciaComUnidade(rubrica) {
+    const ref = rubrica.referencia ?? '';
+    if (rubrica.id === 'salarioBase' || rubrica.id === 'dsr') return `${semZerosFinais(ref)} d`;
+    if (RUBRICAS_HORA.includes(rubrica.id)) return `${semZerosFinais(ref)} h`;
+    if (rubrica.id === 'inss' || rubrica.id === 'irrf') return `${semZerosFinais(ref)}%`;
+    return '—';
+}
+
+function faixaIRRF(texto) {
+    return texto === '0,00' ? 'Isento' : `${semZerosFinais(texto)}%`;
+}
 
 /** Transforma o resultado de calcularFolha em textos prontos para a tela. */
 export function toViewModel(folha) {
@@ -13,20 +31,28 @@ export function toViewModel(folha) {
         linhas: folha.rubricas.map((r) => ({
             id: r.id,
             descricao: r.descricao,
-            referencia: r.referencia,
+            referencia: referenciaComUnidade(r),
             vencimento: r.vencimento ? formatNumber(r.vencimento) : '',
             desconto: r.desconto ? formatNumber(r.desconto) : '',
         })),
         totalVencimentos: formatNumber(folha.totalVencimentos),
         totalDescontos: formatNumber(folha.totalDescontos),
         liquido: formatBRL(folha.liquido),
+        kpis: {
+            bruto: formatBRL(folha.totalVencimentos),
+            descontos: formatBRL(folha.totalDescontos),
+            liquido: formatBRL(folha.liquido),
+            percentualDescontos: folha.totalVencimentos
+                ? `${semZerosFinais(formatNumber(Math.round((folha.totalDescontos * 10000) / folha.totalVencimentos)))}% do bruto`
+                : '',
+        },
         rodape: [
-            { rotulo: 'Salário Base', valor: formatNumber(folha.rodape.salarioBase) },
-            { rotulo: 'Sal. Contr. INSS', valor: formatNumber(folha.rodape.baseINSS) },
-            { rotulo: 'Base Cálc. FGTS', valor: formatNumber(folha.rodape.baseFGTS) },
-            { rotulo: 'F.G.T.S do Mês', valor: formatNumber(folha.rodape.fgts) },
-            { rotulo: 'Base Cálc. IRRF', valor: formatNumber(folha.rodape.baseIRRF) },
-            { rotulo: 'Faixa IRRF', valor: folha.rodape.faixaIRRF },
+            { rotulo: 'Salário base', valor: formatBRL(folha.rodape.salarioBase) },
+            { rotulo: 'Sal. contr. INSS', valor: formatBRL(folha.rodape.baseINSS) },
+            { rotulo: 'Base cálc. FGTS', valor: formatBRL(folha.rodape.baseFGTS) },
+            { rotulo: 'FGTS do mês', valor: formatBRL(folha.rodape.fgts) },
+            { rotulo: 'Base cálc. IRRF', valor: formatBRL(folha.rodape.baseIRRF) },
+            { rotulo: 'Faixa IRRF', valor: faixaIRRF(folha.rodape.faixaIRRF) },
         ],
         detalhes: folha.detalhes,
         avisos: folha.avisos,

@@ -47,8 +47,10 @@ describe('holerite outubro/2026', () => {
         expect(folha.avisos).toEqual([]);
     });
 
-    it('detalha o valor da hora com precisão total', () => {
-        expect(folha.detalhes.find((d) => d.id === 'valorHora').resultado).toBe('R$ 51,82365');
+    it('detalha o valor da hora com 2 casas na exibição', () => {
+        // Exibido com 2 casas; a H.E. usa a hora exata 51,82365 (181,38, não 181,37).
+        expect(folha.detalhes.find((d) => d.id === 'valorHora').resultado).toBe('R$ 51,82');
+        expect(folha.detalhes.find((d) => d.id === 'he75').formula).toBe('2 h × R$ 51,82 × 1,75');
     });
 });
 

@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Calculadora de Salário Líquido</title>
     <meta name="description" content="Calcule o salário líquido CLT com horas extras, DSR, INSS e IRRF de 2025 e 2026, no mesmo formato do holerite.">
-
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/styles.css">
     <script src="js/ui/theme-init.js"></script>
@@ -14,26 +13,35 @@
 <body>
 <a class="skip-link" href="#resultado">Pular para o resultado</a>
 
+<!-- Ícones (Lucide, MIT) reutilizados via <use>. -->
+<svg width="0" height="0" class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+</svg>
+
 <header class="topbar">
     <div class="topbar__inner">
         <h1 class="topbar__title">Calculadora de Salário</h1>
-        <div class="topbar__actions">
-            <button type="button" id="resetar" class="btn btn--ghost btn--small">Resetar campos</button>
-            <button type="button" id="themeToggle" class="theme-toggle" aria-label="Usar tema claro" aria-pressed="false">
-                <svg class="theme-toggle-icon sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <circle cx="12" cy="12" r="4"/>
-                    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-                </svg>
-                <svg class="theme-toggle-icon moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
-                </svg>
-            </button>
-        </div>
+        <button type="button" id="themeToggle" class="theme-toggle" aria-label="Usar tema claro" aria-pressed="false">
+            <svg class="theme-toggle-icon sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+            </svg>
+            <svg class="theme-toggle-icon moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+            </svg>
+        </button>
     </div>
 </header>
 
 <main class="layout">
-    <form id="form" class="card form" novalidate>
+    <!-- Coluna esquerda: entrada -->
+    <form id="form" class="card form" novalidate aria-label="Dados para o cálculo">
         <fieldset class="fieldset">
             <legend>Competência</legend>
             <div class="grid">
@@ -52,13 +60,16 @@
             <legend>Remuneração</legend>
             <div class="grid">
                 <div class="field">
-                    <label for="salarioBase">Salário base (R$)</label>
-                    <input type="number" id="salarioBase" name="salarioBase" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 4065,00">
+                    <label for="salarioBase">Salário base</label>
+                    <div class="input-adorn input-adorn--prefix">
+                        <span class="input-adorn__affix" aria-hidden="true">R$</span>
+                        <input type="text" id="salarioBase" name="salarioBase" inputmode="decimal" autocomplete="off" placeholder="0,00">
+                    </div>
                 </div>
                 <div class="field">
                     <label for="bonificacao">Bonificação</label>
                     <select id="bonificacao" name="bonificacao">
-                        <option value="0">Selecione (nenhuma)</option>
+                        <option value="0">Nenhuma</option>
                         <option value="250">Practitioner</option>
                         <option value="1000">Associate</option>
                         <option value="2500">Professional/Specialty</option>
@@ -78,7 +89,10 @@
                             <span role="tooltip" id="tip-he75" class="tip__text">Dia de semana, durante o dia. Hora normal + 75%.</span>
                         </span>
                     </div>
-                    <input type="number" id="he75" name="he75" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 6,5">
+                    <div class="input-adorn input-adorn--suffix">
+                        <input type="number" id="he75" name="he75" inputmode="decimal" min="0" step="0.01" placeholder="0">
+                        <span class="input-adorn__affix" aria-hidden="true">h</span>
+                    </div>
                 </div>
                 <div class="field">
                     <div class="field__label">
@@ -88,7 +102,10 @@
                             <span role="tooltip" id="tip-he100" class="tip__text">Fim de semana ou feriado, durante o dia. Hora normal + 100%.</span>
                         </span>
                     </div>
-                    <input type="number" id="he100" name="he100" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 2,5">
+                    <div class="input-adorn input-adorn--suffix">
+                        <input type="number" id="he100" name="he100" inputmode="decimal" min="0" step="0.01" placeholder="0">
+                        <span class="input-adorn__affix" aria-hidden="true">h</span>
+                    </div>
                 </div>
                 <div class="field">
                     <div class="field__label">
@@ -98,7 +115,10 @@
                             <span role="tooltip" id="tip-hen75" class="tip__text">Dia de semana, das 22h às 5h. Hora normal + 75% (hora extra) + 30% (adicional noturno).</span>
                         </span>
                     </div>
-                    <input type="number" id="heNoturna75" name="heNoturna75" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 0,5">
+                    <div class="input-adorn input-adorn--suffix">
+                        <input type="number" id="heNoturna75" name="heNoturna75" inputmode="decimal" min="0" step="0.01" placeholder="0">
+                        <span class="input-adorn__affix" aria-hidden="true">h</span>
+                    </div>
                 </div>
                 <div class="field">
                     <div class="field__label">
@@ -108,7 +128,10 @@
                             <span role="tooltip" id="tip-hen100" class="tip__text">Fim de semana ou feriado, das 22h às 5h. Hora normal + 100% (hora extra) + 30% (adicional noturno).</span>
                         </span>
                     </div>
-                    <input type="number" id="heNoturna100" name="heNoturna100" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 1,0">
+                    <div class="input-adorn input-adorn--suffix">
+                        <input type="number" id="heNoturna100" name="heNoturna100" inputmode="decimal" min="0" step="0.01" placeholder="0">
+                        <span class="input-adorn__affix" aria-hidden="true">h</span>
+                    </div>
                 </div>
                 <div class="field">
                     <div class="field__label">
@@ -118,7 +141,10 @@
                             <span role="tooltip" id="tip-sobreaviso" class="tip__text">Cada hora de sobreaviso vale 1/3 da hora normal.</span>
                         </span>
                     </div>
-                    <input type="number" id="sobreaviso" name="sobreaviso" inputmode="decimal" min="0" step="0.01" placeholder="Ex.: 168">
+                    <div class="input-adorn input-adorn--suffix">
+                        <input type="number" id="sobreaviso" name="sobreaviso" inputmode="decimal" min="0" step="0.01" placeholder="0">
+                        <span class="input-adorn__affix" aria-hidden="true">h</span>
+                    </div>
                 </div>
             </div>
         </fieldset>
@@ -135,12 +161,26 @@
                     <input type="number" id="diasDescanso" name="diasDescanso" inputmode="numeric" min="0" max="31" step="1">
                 </div>
             </div>
-            <p id="diasInfo" class="hint"></p>
-            <p class="hint">Feriados estaduais e municipais não entram no cálculo automático. Ajuste os campos se precisar.</p>
-            <button type="button" id="usarCalendario" class="btn btn--ghost btn--small" hidden>Usar dias do calendário</button>
+
+            <div class="callout" role="note">
+                <svg class="icon callout__icon" aria-hidden="true"><use href="#i-info"/></svg>
+                <div class="callout__body">
+                    <p id="diasInfo"></p>
+                    <p>Feriados estaduais e municipais não entram no cálculo automático. Ajuste os campos se precisar.</p>
+                    <button type="button" id="usarCalendario" class="btn-link" hidden>Usar dias do calendário</button>
+                </div>
+            </div>
         </fieldset>
+
+        <div class="form__footer">
+            <button type="button" id="resetar" class="btn btn--ghost btn--small">
+                <svg class="icon" aria-hidden="true"><use href="#i-reset"/></svg>
+                Resetar campos
+            </button>
+        </div>
     </form>
 
+    <!-- Coluna direita: resultado -->
     <section id="resultado" class="card result" aria-labelledby="resultadoTitulo" tabindex="-1">
         <div class="result__head">
             <div>
@@ -148,8 +188,14 @@
                 <p id="competencia" class="result__subtitle"></p>
             </div>
             <div class="result__actions">
-                <button type="button" id="baixarPdf" class="btn btn--ghost btn--small" disabled>Baixar PDF</button>
-                <button type="button" id="copiarLink" class="btn btn--primary btn--small">Copiar link</button>
+                <button type="button" id="baixarPdf" class="btn btn--outline btn--small" disabled>
+                    <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+                    Baixar PDF
+                </button>
+                <button type="button" id="copiarLink" class="btn btn--outline btn--small">
+                    <svg class="icon" aria-hidden="true"><use id="copiarLinkIcone" href="#i-link"/></svg>
+                    <span id="copiarLinkTexto">Copiar link</span>
+                </button>
             </div>
         </div>
 
@@ -164,15 +210,32 @@
         <p id="vazio" class="empty">Preencha o salário base para ver o cálculo.</p>
 
         <div id="holerite" class="payslip" hidden>
-            <div class="table-wrap">
+            <dl class="kpis" aria-live="polite">
+                <div class="kpi">
+                    <dt class="kpi__label">Total bruto</dt>
+                    <dd class="kpi__value" id="kpiBruto"></dd>
+                </div>
+                <div class="kpi">
+                    <dt class="kpi__label">Total descontos</dt>
+                    <dd class="kpi__value kpi__value--negative" id="kpiDescontos"></dd>
+                    <dd class="kpi__hint" id="kpiDescontosPct"></dd>
+                </div>
+                <div class="kpi kpi--primary">
+                    <dt class="kpi__label">Valor líquido</dt>
+                    <dd class="kpi__value" id="liquido"></dd>
+                </div>
+            </dl>
+
+            <h3 class="section-label">Detalhamento</h3>
+            <div class="table-wrap" tabindex="0" aria-label="Tabela de vencimentos e descontos">
                 <table class="payslip__table">
                     <caption class="sr-only">Vencimentos e descontos</caption>
                     <thead>
                         <tr>
                             <th scope="col">Descrição</th>
-                            <th scope="col" class="num"><span class="label-long">Referência</span><abbr class="label-short" title="Referência">Ref.</abbr></th>
-                            <th scope="col" class="num"><span class="label-long">Vencimentos</span><abbr class="label-short" title="Vencimentos">Venc.</abbr></th>
-                            <th scope="col" class="num"><span class="label-long">Descontos</span><abbr class="label-short" title="Descontos">Desc.</abbr></th>
+                            <th scope="col" class="num">Referência</th>
+                            <th scope="col" class="num">Vencimentos</th>
+                            <th scope="col" class="num">Descontos</th>
                         </tr>
                     </thead>
                     <tbody id="linhas"></tbody>
@@ -180,24 +243,26 @@
                         <tr>
                             <th scope="row" colspan="2">Totais</th>
                             <td class="num" id="totalVencimentos"></td>
-                            <td class="num" id="totalDescontos"></td>
+                            <td class="num num--desconto" id="totalDescontos"></td>
                         </tr>
                     </tfoot>
                 </table>
             </div>
 
-            <div class="net" aria-live="polite" aria-atomic="true">
-                <span class="net__label">Valor líquido</span>
-                <strong class="net__value" id="liquido"></strong>
-            </div>
-
+            <h3 class="section-label">Bases de cálculo</h3>
             <dl id="rodape" class="footer-grid"></dl>
 
             <p class="print-note">Simulação gerada pela Calculadora de Salário. Não substitui o holerite oficial.</p>
 
-            <details class="details">
-                <summary>Ver detalhes do cálculo</summary>
-                <dl id="detalhes" class="details__list"></dl>
+            <details class="accordion" id="detalhesCalculo">
+                <summary class="accordion__summary">
+                    <span>Ver detalhes do cálculo</span>
+                    <svg class="icon accordion__chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
+                </summary>
+                <div class="accordion__content">
+                    <dl id="detalhes" class="details__list"></dl>
+                    <p class="details__note">Valores exibidos com 2 casas decimais. O cálculo usa a precisão total (ex.: valor da hora).</p>
+                </div>
             </details>
         </div>
     </section>
@@ -206,6 +271,11 @@
 <footer class="site-footer">
     <p>Tabelas oficiais de INSS e IRRF de 2025 e 2026. O resultado é uma estimativa e não substitui o holerite.</p>
 </footer>
+
+<button type="button" id="mobileNet" class="mobile-net" hidden aria-label="Ver resultado">
+    <span class="mobile-net__label">Valor líquido</span>
+    <span class="mobile-net__value" id="mobileNetValor"></span>
+</button>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>

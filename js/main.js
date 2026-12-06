@@ -1,7 +1,7 @@
 import { calcularFolha } from './core/folha.js';
 import { calcularDias } from './core/calendario.js';
 import { ANOS_DISPONIVEIS } from './core/tabelas/index.js';
-import { formatBRL, toCents } from './core/money.js';
+import { formatBRL, toCents, normalizarDecimal, formatarEntradaMoeda } from './core/money.js';
 import { CAMPOS, CAMPOS_DIAS, parseParams, toParams } from './ui/url-state.js';
 import { MESES, toViewModel, descreverDias } from './ui/view-model.js';
 
@@ -77,8 +77,14 @@ function atualizarDias() {
 
 /* ---------- Render ---------- */
 
+/** Campos com máscara de moeda: a tela mostra "7.864,73", o cálculo e a URL recebem "7864.73". */
+const CAMPOS_MOEDA = ['salarioBase'];
+
 function lerFormulario() {
-    const valores = Object.fromEntries(CAMPOS.map((c) => [c, $(c).value]));
+    const valores = Object.fromEntries(CAMPOS.map((c) => [
+        c,
+        CAMPOS_MOEDA.includes(c) ? normalizarDecimal($(c).value) : $(c).value,
+    ]));
     const { mes, ano } = competencia();
     return { valores, mesRef: mes, anoRef: ano };
 }
@@ -97,6 +103,8 @@ function renderizar() {
     $('vazio').hidden = !vazio;
     $('holerite').hidden = vazio;
     $('baixarPdf').disabled = vazio;
+    estado.temResultado = !vazio;
+    atualizarBarraMobile();
     $('printCompetencia').textContent = vm.titulo;
     $('printData').textContent = new Date().toLocaleDateString('pt-BR');
     estado.competenciaArquivo = `${anoRef}-${String(mesRef).padStart(2, '0')}`;
@@ -114,7 +122,12 @@ function renderizar() {
     }));
     $('totalVencimentos').textContent = vm.totalVencimentos;
     $('totalDescontos').textContent = vm.totalDescontos;
-    $('liquido').textContent = vm.liquido;
+
+    $('kpiBruto').textContent = vm.kpis.bruto;
+    $('kpiDescontos').textContent = vm.kpis.descontos;
+    $('kpiDescontosPct').textContent = vm.kpis.percentualDescontos;
+    $('liquido').textContent = vm.kpis.liquido;
+    $('mobileNetValor').textContent = vm.kpis.liquido;
 
     $('rodape').replaceChildren(...vm.rodape.map((r) => {
         const div = el('div', { class: 'footer-grid__item' });
@@ -152,12 +165,27 @@ function mostrarToast(texto) {
     toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2500);
 }
 
+let copiadoTimer;
+/** Feedback no próprio botão: ícone de check e "Copiado!" por 2 segundos. */
+function marcarCopiado() {
+    const botao = $('copiarLink');
+    botao.classList.add('is-success');
+    $('copiarLinkIcone').setAttribute('href', '#i-check');
+    $('copiarLinkTexto').textContent = 'Copiado!';
+    clearTimeout(copiadoTimer);
+    copiadoTimer = setTimeout(() => {
+        botao.classList.remove('is-success');
+        $('copiarLinkIcone').setAttribute('href', '#i-link');
+        $('copiarLinkTexto').textContent = 'Copiar link';
+    }, 2000);
+}
+
 async function copiarLink() {
     atualizarUrl();
     const url = location.href;
     try {
         await navigator.clipboard.writeText(url);
-        mostrarToast('Link copiado');
+        marcarCopiado();
     } catch {
         const area = el('textarea', { readonly: '', class: 'sr-only' });
         area.value = url;
@@ -165,7 +193,8 @@ async function copiarLink() {
         area.select();
         const ok = document.execCommand('copy');
         area.remove();
-        mostrarToast(ok ? 'Link copiado' : 'Não foi possível copiar. Copie o endereço da barra do navegador.');
+        if (ok) marcarCopiado();
+        else mostrarToast('Não foi possível copiar. Copie o endereço da barra do navegador.');
     }
 }
 
@@ -227,6 +256,28 @@ function resetar() {
     $('salarioBase').focus();
 }
 
+/* ---------- Barra do líquido no celular ---------- */
+
+function atualizarBarraMobile() {
+    const mostrar = Boolean(estado.temResultado) && !estado.kpisVisiveis;
+    $('mobileNet').hidden = !mostrar;
+    document.body.classList.toggle('has-mobile-net', Boolean(estado.temResultado));
+}
+
+function observarKpis() {
+    estado.kpisVisiveis = false;
+    if (typeof IntersectionObserver !== 'function') return;
+    const observer = new IntersectionObserver((entradas) => {
+        estado.kpisVisiveis = entradas.some((e) => e.isIntersecting);
+        atualizarBarraMobile();
+    }, { threshold: 0.2 });
+    observer.observe(document.querySelector('.kpis'));
+    $('mobileNet').addEventListener('click', () => {
+        $('resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('resultado').focus({ preventScroll: true });
+    });
+}
+
 /* ---------- Inicialização ---------- */
 
 function init() {
@@ -239,9 +290,17 @@ function init() {
     preencherCompetencia(inicial.mesRef, inicial.anoRef);
     for (const [campo, valor] of Object.entries(inicial.valores)) {
         if (campo === 'bonificacao') garantirOpcaoBonificacao(valor);
+        else if (CAMPOS_MOEDA.includes(campo)) $(campo).value = formatarEntradaMoeda(valor);
         else $(campo).value = valor;
     }
     atualizarDias();
+
+    // Máscara de moeda: formata ao sair do campo ("4000" → "4.000,00").
+    for (const campo of CAMPOS_MOEDA) {
+        $(campo).addEventListener('blur', () => {
+            $(campo).value = formatarEntradaMoeda($(campo).value);
+        });
+    }
 
     const recalcular = debounce(() => {
         renderizar();
@@ -271,6 +330,7 @@ function init() {
     $('resetar').addEventListener('click', resetar);
     $('themeToggle').addEventListener('click', alternarTema);
     atualizarBotaoTema();
+    observarKpis();
 
     renderizar();
     atualizarUrl();

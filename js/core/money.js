@@ -132,3 +132,32 @@ export function formatDecimal(value, places = 2) {
     const { num, den } = typeof value === 'object' ? value : frac(value);
     return formatFraction(num, den, places);
 }
+
+/**
+ * Converte o texto digitado ("7.864,73", "7864,73", "7864.73") para a forma
+ * canônica usada no cálculo e na URL ("7864.73"). Vazio vira ''. Texto
+ * inválido é devolvido como veio, para o cálculo avisar o usuário.
+ */
+export function normalizarDecimal(value) {
+    let texto = value === null || value === undefined ? '' : String(value).trim();
+    // "4.000" ou "1.250.000" sem vírgula: ponto é separador de milhar (pt-BR).
+    if (/^\d{1,3}(\.\d{3})+$/.test(texto)) texto = texto.replace(/\./g, '');
+    const p = parseDecimal(texto);
+    if (p.status === 'empty') return '';
+    if (p.status === 'invalid') return texto;
+    if (texto.includes(',')) texto = texto.replace(/\./g, '').replace(',', '.');
+    return texto.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+}
+
+/** Formata um valor digitado como moeda pt-BR sem símbolo: "4000" → "4.000,00". */
+export function formatarEntradaMoeda(value) {
+    const normal = normalizarDecimal(value);
+    const p = parseDecimal(normal);
+    if (p.status !== 'ok') return p.status === 'empty' ? '' : String(value);
+    return formatNumber(toCents(normal));
+}
+
+/** Remove zeros finais da parte decimal: "30,00" → "30", "27,50" → "27,5". */
+export function semZerosFinais(texto) {
+    return String(texto).replace(/,(\d*?)0+$/, ',$1').replace(/,$/, '');
+}

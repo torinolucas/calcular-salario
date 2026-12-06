@@ -64,3 +64,35 @@ describe('formatação', () => {
         expect(formatFraction(5182365n, 100000n, 5)).toBe('51,82365');
     });
 });
+
+import { normalizarDecimal, formatarEntradaMoeda, semZerosFinais } from '../js/core/money.js';
+
+describe('entrada em moeda', () => {
+    it('normaliza o texto digitado para a forma do cálculo/URL', () => {
+        expect(normalizarDecimal('7.864,73')).toBe('7864.73');
+        expect(normalizarDecimal('7864,73')).toBe('7864.73');
+        expect(normalizarDecimal('7864.73')).toBe('7864.73');
+        expect(normalizarDecimal('4.000,00')).toBe('4000');
+        expect(normalizarDecimal('4.000')).toBe('4000');
+        expect(normalizarDecimal('1.250.000')).toBe('1250000');
+        expect(normalizarDecimal('4.5')).toBe('4.5');
+        expect(normalizarDecimal('2500')).toBe('2500');
+        expect(normalizarDecimal('')).toBe('');
+        expect(normalizarDecimal('abc')).toBe('abc');
+    });
+
+    it('formata como moeda pt-BR', () => {
+        expect(formatarEntradaMoeda('4000')).toBe('4.000,00');
+        expect(formatarEntradaMoeda('7864.73')).toBe('7.864,73');
+        expect(formatarEntradaMoeda('7.864,73')).toBe('7.864,73');
+        expect(formatarEntradaMoeda('4.000')).toBe('4.000,00');
+        expect(formatarEntradaMoeda('')).toBe('');
+    });
+
+    it('remove zeros finais', () => {
+        expect(semZerosFinais('30,00')).toBe('30');
+        expect(semZerosFinais('27,50')).toBe('27,5');
+        expect(semZerosFinais('9,34')).toBe('9,34');
+        expect(semZerosFinais('2.500,00')).toBe('2.500');
+    });
+});

@@ -1,6 +1,6 @@
 import {
     parseDecimal, frac, roundDiv, mulTrunc, percent,
-    formatFraction, formatNumber, formatDecimal, formatBRL,
+    formatFraction, formatNumber, formatDecimal, formatBRL, semZerosFinais,
 } from './money.js';
 import { getTabelas } from './tabelas/index.js';
 import { calcularINSS } from './inss.js';
@@ -88,7 +88,8 @@ export function calcularFolha(entrada) {
     // Valor da hora exato, em centavos: (base + bônus) / 200.
     const somaHora = BigInt(salarioBase + bonificacao);
     const valorHora = { num: somaHora, den: BigInt(DIVISOR_HORAS) };
-    const valorHoraTexto = formatFraction(somaHora, 100n * BigInt(DIVISOR_HORAS), 5);
+    // Exibição com 2 casas; o cálculo usa a fração exata (valorHora).
+    const valorHoraTexto = formatFraction(somaHora, 100n * BigInt(DIVISOR_HORAS), 2);
 
     const rubricas = [];
     const detalhes = [];
@@ -113,9 +114,10 @@ export function calcularFolha(entrada) {
         const valor = roundDiv(valorHora.num * horas.num * fator.num, valorHora.den * horas.den * fator.den);
         variaveis += valor;
         const horasTexto = formatDecimal(horas, 2);
+        const horasCurto = semZerosFinais(horasTexto);
         const formula = r.campo === 'sobreaviso'
-            ? `${horasTexto}h × (R$ ${valorHoraTexto} ÷ 3)`
-            : `${horasTexto}h × R$ ${valorHoraTexto} × ${FATORES[r.campo].texto}`;
+            ? `${horasCurto} h × (R$ ${valorHoraTexto} ÷ 3)`
+            : `${horasCurto} h × R$ ${valorHoraTexto} × ${FATORES[r.campo].texto}`;
         variaveisRubricas.push({ id: r.campo, descricao: r.descricao, referencia: horasTexto, vencimento: valor });
         detalhes.push({ id: r.campo, titulo: r.descricao, formula, resultado: formatBRL(valor) });
     }
@@ -166,7 +168,7 @@ export function calcularFolha(entrada) {
         id: 'inss',
         titulo: `INSS (tabela ${tabela.ano}, faixas truncadas)`,
         formula: inss.faixas.length
-            ? inss.faixas.map((f) => `${formatNumber(f.base)} × ${formatDecimal(f.aliquota, 1)}% = ${formatNumber(f.valor)}`).join(' + ')
+            ? inss.faixas.map((f) => `${formatNumber(f.base)} × ${semZerosFinais(formatDecimal(f.aliquota, 2))}% = ${formatNumber(f.valor)}`).join(' + ')
             : 'Sem contribuição',
         resultado: formatBRL(inss.valor) + (inss.atingiuTeto ? ` (teto ${formatBRL(inss.teto)})` : ''),
     });
@@ -175,7 +177,7 @@ export function calcularFolha(entrada) {
     if (irrf.aliquota === '0') {
         formulaIRRF += ' → faixa isenta';
     } else {
-        formulaIRRF += ` × ${formatDecimal(irrf.aliquota, 1)}% − ${formatBRL(irrf.deducao)} = ${formatBRL(irrf.impostoBruto)}`;
+        formulaIRRF += ` × ${semZerosFinais(formatDecimal(irrf.aliquota, 2))}% − ${formatBRL(irrf.deducao)} = ${formatBRL(irrf.impostoBruto)}`;
     }
     if (irrf.reducao.aplicavel) {
         formulaIRRF += ` − redução Lei 15.270/2025 ${formatBRL(irrf.reducao.valor)}`;

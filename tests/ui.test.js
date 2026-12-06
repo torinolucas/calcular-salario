@@ -57,17 +57,25 @@ describe('toViewModel', () => {
         }));
         expect(vm.titulo).toBe('Outubro de 2026');
         expect(vm.linhas.map((l) => [l.descricao, l.referencia, l.vencimento, l.desconto])).toEqual([
-            ['DIAS NORMAIS', '30,00', '7.864,73', ''],
-            ['DSR S/ HORAS EXTRAS', '5,00', '34,88', ''],
-            ['HORAS EXTRAS 75%', '2,00', '181,38', ''],
-            ['BONUS - COMPETENCIAS', '2.500,00', '2.500,00', ''],
-            ['I.N.S.S.', '9,34', '', '988,07'],
-            ['IMPOSTO DE RENDA', '27,50', '', '1.729,32'],
+            ['DIAS NORMAIS', '30 d', '7.864,73', ''],
+            ['DSR S/ HORAS EXTRAS', '5 d', '34,88', ''],
+            ['HORAS EXTRAS 75%', '2 h', '181,38', ''],
+            ['BONUS - COMPETENCIAS', '—', '2.500,00', ''],
+            ['I.N.S.S.', '9,34%', '', '988,07'],
+            ['IMPOSTO DE RENDA', '27,5%', '', '1.729,32'],
         ]);
         expect(vm.totalVencimentos).toBe('10.580,99');
         expect(vm.totalDescontos).toBe('2.717,39');
         expect(vm.liquido).toBe('R$ 7.863,60');
-        expect(vm.rodape.map((r) => r.valor)).toEqual(['7.864,73', '8.475,55', '10.580,99', '846,47', '9.592,92', '27,50']);
+        expect(vm.kpis).toEqual({
+            bruto: 'R$ 10.580,99',
+            descontos: 'R$ 2.717,39',
+            liquido: 'R$ 7.863,60',
+            percentualDescontos: '25,68% do bruto',
+        });
+        expect(vm.rodape.map((r) => r.valor)).toEqual([
+            'R$ 7.864,73', 'R$ 8.475,55', 'R$ 10.580,99', 'R$ 846,47', 'R$ 9.592,92', '27,5%',
+        ]);
     });
 });
 
